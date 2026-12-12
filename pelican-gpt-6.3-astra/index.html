@@ -1,94 +1,59 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-  <meta name="theme-color" content="#0c1828" />
-  <title>鹈鹕骑自行车 · Pelican Ride</title>
-  <style>
-    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #081522; }
-    body { overscroll-behavior: none; }
-    #app { position: fixed; inset: 0; overflow: hidden; }
-    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-    .hud { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: max(20px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); }
-    .topline { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
-    .brand { max-width: min(560px, 82vw); }
-    .eyebrow { color: #7be5d2; font-size: 11px; letter-spacing: .22em; font-weight: 700; text-transform: uppercase; text-shadow: 0 2px 12px #06111f; }
-    h1 { margin: 7px 0 0; font-size: clamp(26px, 7vw, 54px); line-height: .97; letter-spacing: -.05em; font-weight: 800; text-shadow: 0 5px 24px rgba(0,0,0,.35); }
-    .sub { margin: 12px 0 0; color: rgba(239,249,255,.76); font-size: clamp(12px, 2vw, 15px); line-height: 1.45; max-width: 420px; }
-    .badge { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid rgba(185,241,239,.25); border-radius: 999px; background: rgba(9,24,39,.48); backdrop-filter: blur(12px); font-size: 12px; color: #d9f5f2; white-space: nowrap; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #64efc0; box-shadow: 0 0 16px #64efc0; }
-    .bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
-    .tip, .credit { color: rgba(231,246,255,.7); font-size: 12px; line-height: 1.5; text-shadow: 0 2px 12px #071321; }
-    .tip strong { color: #fff; }
-    .controls { display: flex; gap: 8px; pointer-events: auto; }
-    button { border: 1px solid rgba(196,238,238,.22); background: rgba(8,24,38,.57); color: #e8ffff; border-radius: 12px; padding: 10px 13px; font: inherit; font-size: 12px; cursor: pointer; backdrop-filter: blur(12px); }
-    button:active { transform: translateY(1px); background: rgba(38,97,105,.7); }
-    @media (max-width: 620px) { .hud { padding-left: 15px; padding-right: 15px; } .sub { max-width: 290px; } .credit { display: none; } .bottom { align-items: flex-end; } .controls { flex-direction: column; } button { padding: 9px 11px; } }
-  </style>
-</head>
-<body>
-  <div id="app"></div>
-  <div class="hud">
-    <div class="topline">
-      <div class="brand"><div class="eyebrow">A tiny seaside adventure · 3D scene</div><h1>鹈鹕骑自行车</h1><p class="sub">海风、浪花和一位不太会刹车的鸟先生。拖动旋转视角，双指缩放，轻轻探索这段黄昏公路。</p></div>
-      <div class="badge"><span class="dot"></span><span id="sceneState">LIVE · 日落骑行</span></div>
-    </div>
-    <div class="bottom"><div class="tip">触屏：<strong>单指拖动</strong>旋转 · <strong>双指</strong>缩放<br/>桌面：拖动旋转 · 滚轮缩放</div><div class="controls"><button id="pauseBtn">暂停动画</button><button id="resetBtn">重置视角</button></div><div class="credit">THREE.JS R160<br/>MADE OF PRIMITIVES</div></div>
-  </div>
-  <script type="importmap">
-    { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
-  </script>
-  <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d2538" />
+    <title>Pelican Pedal Club</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.js",
+          "three/addons/": "./vendor/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="experience" aria-label="鹈鹕骑自行车 3D 场景">
+      <div class="canvas-wrap">
+        <canvas id="scene" aria-label="可拖动旋转、双指缩放的 3D 场景"></canvas>
+      </div>
 
-const app=document.querySelector('#app');
-const scene=new THREE.Scene(); scene.fog=new THREE.FogExp2(0x86aec2,.011);
-const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,220); camera.position.set(9.8,6.4,13.8);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.6)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.16; app.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement); controls.target.set(0,2.5,0); controls.enableDamping=true; controls.dampingFactor=.06; controls.minDistance=7; controls.maxDistance=27; controls.minPolarAngle=.9; controls.maxPolarAngle=Math.PI*.48;
-const hemi=new THREE.HemisphereLight(0xb9efff,0x243344,1.8); scene.add(hemi); const sun=new THREE.DirectionalLight(0xffd09a,3.5); sun.position.set(-9,14,8); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-18; sun.shadow.camera.right=18; sun.shadow.camera.top=16; sun.shadow.camera.bottom=-8; scene.add(sun); const rim=new THREE.PointLight(0xff795d,3,24); rim.position.set(-5,5,-7); scene.add(rim);
-const mat=(color,rough=.75,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
-const sand=mat(0xd9a76d), roadMat=mat(0x273746,.92), edgeMat=mat(0xb9c3b5,.72), white=mat(0xf2eee3), feather=mat(0xd8e5e1), dark=mat(0x18262e), orange=mat(0xe77b39), yellow=mat(0xffc24c), teal=mat(0x35aaa9,.4,.2), rubber=mat(0x101820,.55), chrome=mat(0xb8d5d6,.26,.72), seaMat=new THREE.MeshStandardMaterial({color:0x277d96,roughness:.25,metalness:.08,transparent:true,opacity:.92});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),sand); ground.rotation.x=-Math.PI/2; ground.position.y=-.06; ground.receiveShadow=true; scene.add(ground);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(7,100),roadMat); road.rotation.x=-Math.PI/2; road.position.y=.015; road.receiveShadow=true; scene.add(road);
-for(let x of [-3.65,3.65]){const line=new THREE.Mesh(new THREE.BoxGeometry(.08,.025,100),edgeMat); line.position.set(x,.045,0); scene.add(line);}
-const dashes=[]; for(let z=-48;z<50;z+=4){const d=new THREE.Mesh(new THREE.BoxGeometry(.18,.027,1.55),yellow); d.position.set(0,.05,z); scene.add(d); dashes.push(d);}
-const ocean=new THREE.Mesh(new THREE.PlaneGeometry(100,70,32,20),seaMat); ocean.rotation.x=-Math.PI/2; ocean.position.set(0,-.03,-28); scene.add(ocean);
-const waveLines=[]; for(let i=0;i<16;i++){const w=new THREE.Mesh(new THREE.TorusGeometry(6+i*1.35,.018,5,64,Math.PI),new THREE.MeshBasicMaterial({color:0xb8eee4,transparent:true,opacity:.28})); w.rotation.x=-Math.PI/2; w.rotation.z=Math.PI; w.position.set(-11,-.005,-13-i*2.5); scene.add(w); waveLines.push(w);}
-const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(2.35,40),new THREE.MeshBasicMaterial({color:0xffc36c})); sunDisc.position.set(-12,10,-24); sunDisc.rotation.y=.2; scene.add(sunDisc);
-function cloud(x,y,z,s){const g=new THREE.Group(); for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(1.05+(i%2)*.35,12,8),new THREE.MeshBasicMaterial({color:0xe1efee,transparent:true,opacity:.3})); c.position.set((i-2)*.85,Math.sin(i)*.18,Math.cos(i*2)*.25); g.add(c);} g.position.set(x,y,z); g.scale.setScalar(s); scene.add(g);} cloud(-8,8,-19,1.5); cloud(5,9,-23,1.1); cloud(12,6,-17,.8);
-function cylinderBetween(a,b,r,material){const d=new THREE.Vector3().subVectors(b,a),m=new THREE.Vector3().addVectors(a,b).multiplyScalar(.5),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length,12),material); o.position.copy(m); o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); o.castShadow=true; return o;}
-// Coordinate convention: x lateral, y vertical, z travel direction.
-const bike=new THREE.Group(); bike.position.y=.62; scene.add(bike); const wheelR=1.22, wheels=[];
-function wheel(z){const g=new THREE.Group(), tire=new THREE.Mesh(new THREE.TorusGeometry(wheelR,.13,12,56),rubber); tire.rotation.y=Math.PI/2; tire.castShadow=true; g.add(tire); for(let i=0;i<24;i++){const a=i*Math.PI/12, tread=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,.15),edgeMat); tread.position.set(0,Math.cos(a)*wheelR,Math.sin(a)*wheelR); tread.rotation.x=-a; g.add(tread);} const hub=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.24,16),chrome); hub.rotation.z=Math.PI/2; g.add(hub); for(let i=0;i<12;i++){const a=i*Math.PI/6; g.add(cylinderBetween(new THREE.Vector3(0,0,0),new THREE.Vector3(0,Math.cos(a)*wheelR,Math.sin(a)*wheelR),.017,chrome));} g.position.set(0,wheelR,z); wheels.push(g); bike.add(g);}
-wheel(-1.55); wheel(1.55);
-const frame=new THREE.Group(); bike.add(frame); const p=(x,y,z)=>new THREE.Vector3(x,y,z); const tubes=[[p(0,1.22,-1.55),p(0,1.22,1.55)],[p(0,1.22,-1.55),p(0,2.8,0)],[p(0,1.22,1.55),p(0,2.8,0)],[p(0,2.8,0),p(0,1.22,-1.55)],[p(0,2.8,0),p(0,3.75,1.55)],[p(0,3.75,1.55),p(0,3.75,2.05)]]; tubes.forEach((q,i)=>frame.add(cylinderBetween(q[0],q[1],i>4?.075:.095,i>4?chrome:teal)));
-const seatPost=cylinderBetween(p(0,2.8,0),p(0,3.0,-.1),.045,chrome); frame.add(seatPost); const seat=new THREE.Mesh(new THREE.BoxGeometry(.62,.14,.36),dark); seat.position.set(0,3.04,-.1); seat.rotation.y=.12; seat.castShadow=true; bike.add(seat);
-const crank=new THREE.Group(); crank.position.set(0,1.22,0); const crankAx=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.42,16),chrome); crankAx.rotation.z=Math.PI/2; crank.add(crankAx); const pedalRadius=.38, pedalParts=[]; for(const [side,baseAngle] of [[-1,0],[1,Math.PI]]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.07,pedalRadius,.07),chrome); arm.position.set(side*.18,Math.cos(baseAngle)*pedalRadius*.5,Math.sin(baseAngle)*pedalRadius*.5); arm.rotation.x=baseAngle; crank.add(arm); const platform=new THREE.Mesh(new THREE.BoxGeometry(.28,.08,.34),dark); platform.position.set(side*.38,Math.cos(baseAngle)*pedalRadius,Math.sin(baseAngle)*pedalRadius); crank.add(platform); pedalParts.push({side,baseAngle,platform});} bike.add(crank);
-// stable rider body, with only small balance motion
-const pelican=new THREE.Group(); pelican.position.set(0,3.08,0); bike.add(pelican); const torso=new THREE.Mesh(new THREE.SphereGeometry(1.12,20,14),feather); torso.scale.set(.7,1.14,.62); torso.castShadow=true; pelican.add(torso); const chest=new THREE.Mesh(new THREE.SphereGeometry(.66,18,12),white); chest.scale.set(.72,1.15,.7); chest.position.set(0,.08,.5); pelican.add(chest);
-const neck=new THREE.Group(); neck.position.set(0,1,.12); pelican.add(neck); const n1=new THREE.Mesh(new THREE.CylinderGeometry(.35,.48,1.15,16),white); n1.rotation.z=-.18; n1.position.y=.5; neck.add(n1); const head=new THREE.Mesh(new THREE.SphereGeometry(.58,20,14),feather); head.position.set(0,1.13,.05); neck.add(head); const eyeMat=new THREE.MeshBasicMaterial({color:0x18232a}); [-1,1].forEach(s=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.075,10,6),eyeMat); e.position.set(s*.43,1.27,.48); neck.add(e);}); const bill=new THREE.Mesh(new THREE.BoxGeometry(.48,.32,1.55),orange); bill.position.set(0,.98,.76); bill.rotation.x=.08; neck.add(bill); const pouch=new THREE.Mesh(new THREE.SphereGeometry(.47,16,12),orange); pouch.scale.set(.9,.55,1.05); pouch.position.set(0,.74,.58); neck.add(pouch);
-const wingL=new THREE.Group(),wingR=new THREE.Group(); for(const [w,s] of [[wingL,-1],[wingR,1]]){const u=new THREE.Mesh(new THREE.SphereGeometry(.7,16,12),feather); u.scale.set(.42,1,.78); u.position.set(s*.62,.25,.05); u.rotation.z=s*.42; w.add(u); const tip=new THREE.Mesh(new THREE.ConeGeometry(.42,1.35,10),dark); tip.rotation.z=s*-.7; tip.position.set(s*1.02,-.35,-.15); w.add(tip); pelican.add(w);}
-// handlebars and bell
-const bar=cylinderBetween(p(0,3.75,1.72),p(0,3.75,2.2),.055,chrome); bike.add(bar); [-1,1].forEach(s=>{const grip=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.5,10),dark); grip.rotation.z=Math.PI/2; grip.position.set(s*.22,3.75,2.2); bike.add(grip);}); const bell=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),yellow); bell.position.set(.18,3.86,2.07); bike.add(bell);
-// two-segment IK in pelican-local coordinates
-const legs=[]; for(const side of [-1,1]){const g=new THREE.Group(); pelican.add(g); const thigh=cylinderBetween(new THREE.Vector3(),new THREE.Vector3(0,1,0),.078,orange), shin=cylinderBetween(new THREE.Vector3(),new THREE.Vector3(0,1,0),.06,orange), foot=new THREE.Mesh(new THREE.BoxGeometry(.22,.1,.36),orange); g.add(thigh,shin,foot); legs.push({side,g,thigh,shin,foot});}
-function setSegment(part,a,b){const d=b.clone().sub(a),len=d.length(); part.position.copy(a).add(b).multiplyScalar(.5); part.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); part.scale.set(1,len,1);}
-function solveLeg(leg,ankle,phase){const hip=new THREE.Vector3(leg.side*.27,-.28,-.08), target=ankle.clone().sub(pelican.position), delta=target.clone().sub(hip), reach=THREE.MathUtils.clamp(delta.length(),.36,1.75), dir=delta.clone().normalize(); const bend=new THREE.Vector3(0,-dir.z,dir.y); if(bend.lengthSq()<.001) bend.set(0,0,1); bend.normalize(); const knee=hip.clone().lerp(target,.5).add(bend.multiplyScalar(.18+(.95-reach)*.08)); setSegment(leg.thigh,hip,knee); setSegment(leg.shin,knee,target); leg.foot.position.copy(target); leg.foot.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(0,Math.cos(phase),Math.sin(phase)).normalize());}
-// layered coastline props
-function palm(x,z,s){const g=new THREE.Group(); g.add(cylinderBetween(new THREE.Vector3(0,0,0),new THREE.Vector3(.28,3.8,0),.16,mat(0x81563b))); for(let i=0;i<6;i++){const l=new THREE.Mesh(new THREE.ConeGeometry(.16,2.2,6),mat(0x2f8b68)); l.position.set(.28+Math.cos(i*Math.PI/3)*.7,3.85+Math.sin(i)*.12,Math.sin(i*Math.PI/3)*.7); l.rotation.z=Math.PI/2; l.rotation.y=i*Math.PI/3; g.add(l);} g.position.set(x,0,z); g.scale.setScalar(s); scene.add(g);} palm(-4,-4,1.1); palm(5,-8,.85); palm(-5,3,.7);
-for(let i=0;i<11;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+(i%3)*.08,0),mat(0xa87963)); r.position.set((i%2?-1:1)*(4+((i*7)%5)),.18,-8+((i*13)%24)); r.scale.y=.6; r.castShadow=true; scene.add(r);}
-function lighthouse(){const g=new THREE.Group(); const tower=new THREE.Mesh(new THREE.CylinderGeometry(.28,.48,3.2,12),white); tower.position.y=1.6; g.add(tower); const roof=new THREE.Mesh(new THREE.ConeGeometry(.58,.55,12),mat(0xb84f46)); roof.position.y=3.45; g.add(roof); const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.25,12),yellow); lamp.position.y=3.22; g.add(lamp); g.position.set(-8,0,-19); scene.add(g);} lighthouse();
-for(let i=0;i<4;i++){const island=new THREE.Mesh(new THREE.ConeGeometry(1.1+i*.18,1.2+i*.12,8),mat(0x496b68)); island.position.set(-15+i*3,.25,-24-i*1.8); island.scale.z=.65; scene.add(island);}
-for(let i=0;i<4;i++){const bird=new THREE.Group(); const bm=new THREE.MeshBasicMaterial({color:0x203641}); [-1,1].forEach(s=>{const wing=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.45,3,6),bm); wing.rotation.z=s*.55; wing.position.x=s*.18; bird.add(wing);}); bird.position.set(-7+i*4,5+i*.35,-13-i*2); scene.add(bird);}
-const state={rideTime:0,ridePhase:0,paused:false}; window.__pelicanScene={scene,camera,controls,bike,wheels,crank,pedalParts,legs,pelican,state};
-const clock=new THREE.Clock(); document.querySelector('#pauseBtn').addEventListener('click',()=>{state.paused=!state.paused; document.querySelector('#pauseBtn').textContent=state.paused?'继续动画':'暂停动画'; document.querySelector('#sceneState').textContent=state.paused?'PAUSED · 海风暂停':'LIVE · 日落骑行';}); document.querySelector('#resetBtn').addEventListener('click',()=>{camera.position.set(9.8,6.4,13.8); controls.target.set(0,2.5,0); controls.update();}); addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));});
-function animate(){requestAnimationFrame(animate); const dt=Math.min(clock.getDelta(),.04); if(!state.paused){state.rideTime+=dt; state.ridePhase=state.rideTime*2.5; const phase=state.ridePhase; const wheelPhase=phase*1.0; wheels.forEach(w=>w.rotation.x=wheelPhase); crank.rotation.x=phase; pedalParts.forEach((ped,i)=>{const a=phase+ped.baseAngle; const ankle=new THREE.Vector3(ped.side*.38,1.22+Math.cos(a)*pedalRadius,Math.sin(a)*pedalRadius); solveLeg(legs[i],ankle,a);}); wingL.rotation.z=.08+Math.sin(state.rideTime*2.2)*.025; wingR.rotation.z=-.08-Math.sin(state.rideTime*2.2)*.025; dashes.forEach((d,i)=>{d.position.z=((i*4+state.rideTime*3+50)%100)-50;}); waveLines.forEach((w,i)=>{w.position.x=Math.sin(state.rideTime*.32+i)*.7; w.scale.x=1+Math.sin(state.rideTime*.7+i)*.035;}); sunDisc.material.opacity=.93+.04*Math.sin(state.rideTime*.25);} controls.update(); renderer.render(scene,camera);} animate();
-</script>
+      <header class="topbar">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <div>
+            <div class="eyebrow">SKYLINE PEDAL CLUB</div>
+            <h1>PEL<span>i</span>CAN<br /><em>ON TOUR</em></h1>
+          </div>
+        </div>
+        <div class="season-pill"><span class="live-dot"></span> COASTAL LOOP / 07</div>
+      </header>
 
-</body>
+      <section class="side-card glass-card" aria-label="骑行信息">
+        <div class="card-kicker">TODAY'S RIDE</div>
+        <div class="route-row"><strong>Sunset&nbsp; Sprint</strong><span>08.4 km</span></div>
+        <div class="route-line"><span class="route-dot"></span><span class="route-fill"></span><span class="route-dot end"></span></div>
+        <div class="route-meta"><span>BOARDWALK</span><span>GOLDEN HOUR</span></div>
+        <div class="mini-stats"><div><b>18</b><small>KM/H</small></div><div><b>27°</b><small>SEA AIR</small></div><div><b>04</b><small>PAUSE</small></div></div>
+      </section>
+
+      <div class="caption-card glass-card">
+        <span class="caption-pin">✦</span>
+        <div><b>Meet Pelli.</b><span>Professional bird.<br />Very casual commute.</span></div>
+      </div>
+
+      <div class="control-hint"><span class="gesture-icon">↔</span><span>拖动旋转&nbsp; · &nbsp;双指缩放</span></div>
+
+      <footer class="bottom-bar">
+        <div class="footer-note"><span class="sun-chip">☼</span><span>LOW TIDE / HIGH SPIRITS</span></div>
+        <button id="ride-toggle" class="ride-button" type="button"><span class="button-icon">Ⅱ</span><span>PAUSE RIDE</span></button>
+      </footer>
+
+      <div class="loading" id="loading"><span class="loading-spinner"></span><span>WARMING UP THE WHEELS</span></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
 </html>
