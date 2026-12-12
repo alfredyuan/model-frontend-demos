@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0c1828" />
+  <title>鹈鹕骑自行车 · Pelican Ride</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #081522; }
+    body { overscroll-behavior: none; }
+    #app { position: fixed; inset: 0; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .hud { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: max(20px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); }
+    .topline { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+    .brand { max-width: min(560px, 82vw); }
+    .eyebrow { color: #7be5d2; font-size: 11px; letter-spacing: .22em; font-weight: 700; text-transform: uppercase; text-shadow: 0 2px 12px #06111f; }
+    h1 { margin: 7px 0 0; font-size: clamp(26px, 7vw, 54px); line-height: .97; letter-spacing: -.05em; font-weight: 800; text-shadow: 0 5px 24px rgba(0,0,0,.35); }
+    .sub { margin: 12px 0 0; color: rgba(239,249,255,.76); font-size: clamp(12px, 2vw, 15px); line-height: 1.45; max-width: 420px; }
+    .badge { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid rgba(185,241,239,.25); border-radius: 999px; background: rgba(9,24,39,.48); backdrop-filter: blur(12px); font-size: 12px; color: #d9f5f2; white-space: nowrap; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #64efc0; box-shadow: 0 0 16px #64efc0; }
+    .bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+    .tip, .credit { color: rgba(231,246,255,.7); font-size: 12px; line-height: 1.5; text-shadow: 0 2px 12px #071321; }
+    .tip strong { color: #fff; }
+    .controls { display: flex; gap: 8px; pointer-events: auto; }
+    button { border: 1px solid rgba(196,238,238,.22); background: rgba(8,24,38,.57); color: #e8ffff; border-radius: 12px; padding: 10px 13px; font: inherit; font-size: 12px; cursor: pointer; backdrop-filter: blur(12px); }
+    button:active { transform: translateY(1px); background: rgba(38,97,105,.7); }
+    @media (max-width: 620px) { .hud { padding-left: 15px; padding-right: 15px; } .sub { max-width: 290px; } .credit { display: none; } .bottom { align-items: flex-end; } .controls { flex-direction: column; } button { padding: 9px 11px; } }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div class="hud">
+    <div class="topline">
+      <div class="brand"><div class="eyebrow">A tiny seaside adventure · 3D scene</div><h1>鹈鹕骑自行车</h1><p class="sub">海风、浪花和一位不太会刹车的鸟先生。拖动旋转视角，双指缩放，轻轻探索这段黄昏公路。</p></div>
+      <div class="badge"><span class="dot"></span><span id="sceneState">LIVE · 日落骑行</span></div>
+    </div>
+    <div class="bottom"><div class="tip">触屏：<strong>单指拖动</strong>旋转 · <strong>双指</strong>缩放<br/>桌面：拖动旋转 · 滚轮缩放</div><div class="controls"><button id="pauseBtn">暂停动画</button><button id="resetBtn">重置视角</button></div><div class="credit">THREE.JS R160<br/>MADE OF PRIMITIVES</div></div>
+  </div>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const app = document.querySelector('#app');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x8ab3c4, 0.012);
+    const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 220);
+    camera.position.set(9.8, 6.4, 13.8);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18;
+    app.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 2.5, 0); controls.enableDamping = true; controls.dampingFactor = .06;
+    controls.minDistance = 7; controls.maxDistance = 27; controls.maxPolarAngle = Math.PI * .47; controls.minPolarAngle = .92;
+
+    const hemi = new THREE.HemisphereLight(0xb8efff, 0x243344, 1.8); scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xffd19b, 3.4); sun.position.set(-8, 13, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left = -18; sun.shadow.camera.right = 18; sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -8; scene.add(sun);
+    const rim = new THREE.PointLight(0xff7e56, 3, 20); rim.position.set(-4, 5, -5); scene.add(rim);
+
+    const mat = (color, rough=.75, metal=0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+    const sandMat = mat(0xe1ad73), roadMat = mat(0x263849), white = mat(0xf0eee5), feather = mat(0xd9e6e1), dark = mat(0x1b2730), orange = mat(0xe97b38), yellow = mat(0xffc44d), teal = mat(0x41b9b2, .45, .15), rubber = mat(0x111a22), chrome = mat(0xb9d5d5, .3, .7);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(100,100), sandMat); ground.rotation.x = -Math.PI/2; ground.position.y = -0.05; ground.receiveShadow = true; scene.add(ground);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(7, 100), roadMat); road.rotation.x = -Math.PI/2; road.position.set(0,.015,0); road.receiveShadow = true; scene.add(road);
+    for (let z=-48; z<48; z+=4) { const dash = new THREE.Mesh(new THREE.BoxGeometry(.16,.025,1.5), yellow); dash.position.set(0,.045,z); scene.add(dash); }
+
+    const ocean = new THREE.Mesh(new THREE.PlaneGeometry(100, 70, 50, 35), new THREE.MeshStandardMaterial({ color: 0x277e99, roughness: .28, metalness: .1, transparent: true, opacity: .92 }));
+    ocean.rotation.x=-Math.PI/2; ocean.position.set(0,-.02,-28); scene.add(ocean);
+    const waveLines=[]; for(let i=0;i<12;i++){ const m=new THREE.Mesh(new THREE.TorusGeometry(8+i*1.7,.018,5,80,Math.PI), new THREE.MeshBasicMaterial({color:0x9ee9dd,transparent:true,opacity:.33})); m.rotation.x=-Math.PI/2; m.rotation.z=Math.PI; m.position.set(-10,-.01,-13-i*2.8); scene.add(m); waveLines.push(m); }
+    const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(2.3,48), new THREE.MeshBasicMaterial({color:0xffc36b})); sunDisc.position.set(-12,10,-24); sunDisc.rotation.y=.2; scene.add(sunDisc);
+    const cloudGroup = new THREE.Group(); scene.add(cloudGroup); function cloud(x,y,z,s){ const g=new THREE.Group(); for(let i=0;i<5;i++){let c=new THREE.Mesh(new THREE.SphereGeometry(1.1+Math.random()*.6,16,12),new THREE.MeshBasicMaterial({color:0xe2f1ef,transparent:true,opacity:.33})); c.position.set((i-2)*.9,Math.sin(i)*.18,Math.cos(i*2)*.25); g.add(c);} g.position.set(x,y,z); g.scale.setScalar(s); cloudGroup.add(g); } cloud(-8,8,-19,1.5); cloud(5,9,-23,1.1); cloud(12,6,-17,.8);
+
+    function cylinderBetween(a,b,r,material){ const d=new THREE.Vector3().subVectors(b,a), mid=new THREE.Vector3().addVectors(a,b).multiplyScalar(.5); const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length,12),material); mesh.position.copy(mid); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); mesh.castShadow=true; return mesh; }
+    const bike = new THREE.Group(); bike.position.y=.62; scene.add(bike);
+    const wheelR=1.22, wheelW=.13; const wheels=[];
+    function wheel(z){ const g=new THREE.Group(); const tire=new THREE.Mesh(new THREE.TorusGeometry(wheelR,wheelW,12,48),rubber); tire.rotation.y=Math.PI/2; tire.castShadow=true; g.add(tire); const hub=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.22,16),chrome); hub.rotation.z=Math.PI/2; g.add(hub); for(let i=0;i<12;i++){ const spoke=cylinderBetween(new THREE.Vector3(0,0,0),new THREE.Vector3(0,Math.cos(i*Math.PI/6)*wheelR,Math.sin(i*Math.PI/6)*wheelR),.018,chrome); spoke.rotation.z=Math.PI/2; g.add(spoke); } g.position.set(0,wheelR,z); wheels.push(g); bike.add(g); }
+    wheel(-1.55); wheel(1.55);
+    const frame=new THREE.Group(); bike.add(frame); const p=(x,y,z)=>new THREE.Vector3(x,y,z); frame.add(cylinderBetween(p(0,1.22,-1.55),p(0,1.22,1.55),.09,teal)); frame.add(cylinderBetween(p(0,1.22,-1.55),p(0,2.8,0),.09,teal)); frame.add(cylinderBetween(p(0,1.22,1.55),p(0,2.8,0),.09,teal)); frame.add(cylinderBetween(p(0,2.8,0),p(0,1.22,-1.55),.09,teal)); frame.add(cylinderBetween(p(0,2.8,0),p(0,3.75,1.55),.08,teal)); frame.add(cylinderBetween(p(0,3.75,1.55),p(0,3.75,2.05),.07,chrome));
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(.55,.13,.34),dark); seat.position.set(0,2.92,-.1); seat.rotation.y=.16; seat.castShadow=true; bike.add(seat);
+    const crank=new THREE.Group(); crank.position.set(0,1.22,0); const crankAx=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.27,12),chrome); crankAx.rotation.z=Math.PI/2; crank.add(crankAx); const pedalBar=cylinderBetween(p(-.08,0,0),p(.08,0,0),.04,chrome); pedalBar.rotation.z=Math.PI/2; crank.add(pedalBar); const pedal1=new THREE.Mesh(new THREE.BoxGeometry(.14,.05,.34),dark); pedal1.position.set(.12,.0,.22); crank.add(pedal1); const pedal2=pedal1.clone(); pedal2.position.z=-.22; crank.add(pedal2); bike.add(crank);
+    const pelican=new THREE.Group(); pelican.position.set(0,3.08,0); bike.add(pelican);
+    const torso=new THREE.Mesh(new THREE.SphereGeometry(1.12,24,18),feather); torso.scale.set(.7,1.14,.62); torso.castShadow=true; pelican.add(torso);
+    const chest=new THREE.Mesh(new THREE.SphereGeometry(.66,20,16),white); chest.scale.set(.72,1.15,.7); chest.position.set(0,.08,.5); chest.castShadow=true; pelican.add(chest);
+    const neck=new THREE.Group(); neck.position.set(0,1.0,.12); pelican.add(neck); const n1=new THREE.Mesh(new THREE.CylinderGeometry(.35,.48,1.15,18),white); n1.rotation.z=-.18; n1.position.set(0,.5,0); n1.castShadow=true; neck.add(n1); const head=new THREE.Mesh(new THREE.SphereGeometry(.58,24,18),feather); head.position.set(0,1.13,.05); head.castShadow=true; neck.add(head);
+    const eyeMat=new THREE.MeshBasicMaterial({color:0x18232a}); for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),eyeMat); eye.position.set(s*.43,1.27,.48); neck.add(eye);}
+    const bill=new THREE.Mesh(new THREE.BoxGeometry(.48,.32,1.55),orange); bill.position.set(0,.98,.76); bill.rotation.x=.08; bill.castShadow=true; neck.add(bill); const pouch=new THREE.Mesh(new THREE.SphereGeometry(.47,18,14),orange); pouch.scale.set(.9,.55,1.05); pouch.position.set(0,.74,.58); pouch.castShadow=true; neck.add(pouch);
+    const wingL=new THREE.Group(), wingR=new THREE.Group(); for(const [w,s] of [[wingL,-1],[wingR,1]]){ const upper=new THREE.Mesh(new THREE.SphereGeometry(.7,18,14),feather); upper.scale.set(.42,1.0,.78); upper.position.set(s*.62,.25,.05); upper.rotation.z=s*.42; upper.castShadow=true; w.add(upper); const tip=new THREE.Mesh(new THREE.ConeGeometry(.42,1.35,12),dark); tip.rotation.z=s*-.7; tip.position.set(s*1.02,-.35,-.15); tip.castShadow=true; w.add(tip); pelican.add(w); }
+    const legL=new THREE.Group(), legR=new THREE.Group(); for(const [g,s] of [[legL,-1],[legR,1]]){ const leg=cylinderBetween(p(0,0,0),p(0,-.95,0),.08,orange); const foot=new THREE.Mesh(new THREE.SphereGeometry(.18,12,8),orange); foot.scale.set(1.7,.4,2); foot.position.set(0,-1.0,.12); g.add(leg,foot); g.position.x=s*.27; g.position.z=.06; pelican.add(g); }
+    // handlebars and a tiny bell
+    const bell=new THREE.Mesh(new THREE.SphereGeometry(.13,14,8),yellow); bell.position.set(0,3.86,2.07); bike.add(bell);
+
+    // roadside props
+    function palm(x,z,scale){ const g=new THREE.Group(); const trunk=cylinderBetween(new THREE.Vector3(0,0,0),new THREE.Vector3(.3,3.8,0),.16,mat(0x8b5a3b)); g.add(trunk); for(let i=0;i<6;i++){ const leaf=new THREE.Mesh(new THREE.ConeGeometry(.16,2.2,6),new THREE.MeshStandardMaterial({color:0x2f8b68,roughness:.9})); leaf.position.set(.3+Math.cos(i*Math.PI/3)*.7,3.85+Math.sin(i)*.12,Math.sin(i*Math.PI/3)*.7); leaf.rotation.z=Math.PI/2; leaf.rotation.y=i*Math.PI/3; g.add(leaf);} g.position.set(x,0,z); g.scale.setScalar(scale); g.traverse(o=>{if(o.isMesh)o.castShadow=true}); scene.add(g); } palm(-4,-4,1.1); palm(5,-8,.85); palm(-5,3,.7);
+    for(let i=0;i<10;i++){ const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+Math.random()*.22,0),mat(0xb18468)); rock.position.set((Math.random()<.5?-1:1)*(4+Math.random()*4),.18,-8+Math.random()*16); rock.scale.y=.6; rock.castShadow=true; scene.add(rock); }
+
+    let paused=false, time=0; const clock=new THREE.Clock();
+    document.querySelector('#pauseBtn').addEventListener('click',()=>{ paused=!paused; document.querySelector('#pauseBtn').textContent=paused?'继续动画':'暂停动画'; document.querySelector('#sceneState').textContent=paused?'PAUSED · 海风暂停':'LIVE · 日落骑行'; });
+    document.querySelector('#resetBtn').addEventListener('click',()=>{ camera.position.set(9.8,6.4,13.8); controls.target.set(0,2.5,0); controls.update(); });
+    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));});
+    function animate(){ requestAnimationFrame(animate); const dt=Math.min(clock.getDelta(),.04); if(!paused){ time+=dt; const spin=time*2.5; wheels.forEach(w=>w.rotation.x=-spin); crank.rotation.x=spin; legL.rotation.x=Math.sin(time*5)*.55; legR.rotation.x=Math.sin(time*5+Math.PI)*.55; wingL.rotation.z=.08+Math.sin(time*2.2)*.055; wingR.rotation.z=-.08-Math.sin(time*2.2)*.055; pelican.position.y=3.08+Math.sin(time*2.1)*.035; waveLines.forEach((w,i)=>{w.position.x=Math.sin(time*.32+i)*.7; w.scale.x=1+Math.sin(time*.7+i)*.035;}); sunDisc.material.opacity=.93+.04*Math.sin(time*.25); } controls.update(); renderer.render(scene,camera); } animate();
+  </script>
+</body>
+</html>
