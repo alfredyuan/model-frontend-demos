@@ -1,59 +1,54 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0d2538" />
-    <title>Pelican Pedal Club</title>
-    <link rel="stylesheet" href="./style.css" />
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "./vendor/three.module.js",
-          "three/addons/": "./vendor/addons/"
-        }
-      }
-    </script>
-  </head>
-  <body>
-    <main class="experience" aria-label="鹈鹕骑自行车 3D 场景">
-      <div class="canvas-wrap">
-        <canvas id="scene" aria-label="可拖动旋转、双指缩放的 3D 场景"></canvas>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#173f5f" />
+  <title>鹈鹕骑自行车 · 海岸奇遇</title>
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="icon" href="data:,">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="hud" class="glass-panel">
+      <div class="brand"><span class="brand-mark">✦</span><span>COASTAL<br><b>PELICAN RIDE</b></span></div>
+      <div class="stats">
+        <div class="stat"><span class="stat-label">SPEED</span><strong id="speedValue">18.4</strong><small>km/h</small></div>
+        <div class="stat"><span class="stat-label">DISTANCE</span><strong id="distanceValue">0</strong><small>m</small></div>
+        <div class="stat fish-stat"><span class="stat-label">CATCH</span><strong id="fishValue">0</strong><small>🐟</small></div>
       </div>
+      <div class="weather-chip"><span id="weatherDot"></span><span id="weatherLabel">加州日落</span></div>
+    </div>
 
-      <header class="topbar">
-        <div class="brand-lockup">
-          <span class="brand-mark" aria-hidden="true">✦</span>
-          <div>
-            <div class="eyebrow">SKYLINE PEDAL CLUB</div>
-            <h1>PEL<span>i</span>CAN<br /><em>ON TOUR</em></h1>
-          </div>
-        </div>
-        <div class="season-pill"><span class="live-dot"></span> COASTAL LOOP / 07</div>
-      </header>
+    <div id="tip" class="tip glass-panel">拖动旋转 · 双指缩放 · 让海风带你出发</div>
+    <div id="toast" class="toast">铃声清脆地穿过海风</div>
 
-      <section class="side-card glass-card" aria-label="骑行信息">
-        <div class="card-kicker">TODAY'S RIDE</div>
-        <div class="route-row"><strong>Sunset&nbsp; Sprint</strong><span>08.4 km</span></div>
-        <div class="route-line"><span class="route-dot"></span><span class="route-fill"></span><span class="route-dot end"></span></div>
-        <div class="route-meta"><span>BOARDWALK</span><span>GOLDEN HOUR</span></div>
-        <div class="mini-stats"><div><b>18</b><small>KM/H</small></div><div><b>27°</b><small>SEA AIR</small></div><div><b>04</b><small>PAUSE</small></div></div>
-      </section>
-
-      <div class="caption-card glass-card">
-        <span class="caption-pin">✦</span>
-        <div><b>Meet Pelli.</b><span>Professional bird.<br />Very casual commute.</span></div>
+    <div id="controls" class="control-dock glass-panel">
+      <div class="speed-control">
+        <div class="control-title"><span>CRUISE</span><b id="multiplierValue">1.0×</b></div>
+        <input id="speedSlider" type="range" min="0.4" max="2.5" value="1" step="0.1" aria-label="速度" />
+        <div class="range-labels"><span>悠闲</span><span>疾行</span></div>
       </div>
-
-      <div class="control-hint"><span class="gesture-icon">↔</span><span>拖动旋转&nbsp; · &nbsp;双指缩放</span></div>
-
-      <footer class="bottom-bar">
-        <div class="footer-note"><span class="sun-chip">☼</span><span>LOW TIDE / HIGH SPIRITS</span></div>
-        <button id="ride-toggle" class="ride-button" type="button"><span class="button-icon">Ⅱ</span><span>PAUSE RIDE</span></button>
-      </footer>
-
-      <div class="loading" id="loading"><span class="loading-spinner"></span><span>WARMING UP THE WHEELS</span></div>
-    </main>
-    <script type="module" src="./main.js"></script>
-  </body>
+      <div class="button-row">
+        <button id="pauseBtn" class="action-button" aria-label="暂停">Ⅱ <span>暂停</span></button>
+        <button id="bellBtn" class="action-button coral" aria-label="按铃">◉ <span>车铃</span></button>
+        <button id="jumpBtn" class="action-button mint" aria-label="跳跃">↗ <span>跳跃</span></button>
+        <button id="feedBtn" class="action-button yellow" aria-label="投喂小鱼">🐟 <span>投喂</span></button>
+        <button id="weatherBtn" class="action-button sky" aria-label="昼夜切换">☼ <span>昼夜</span></button>
+        <button id="viewBtn" class="action-button violet" aria-label="视角切换">◌ <span>视角</span></button>
+        <button id="soundBtn" class="action-button sound-on" aria-label="音效开关">♫ <span>音效</span></button>
+      </div>
+    </div>
+    <div id="view-hint">DRAG TO EXPLORE</div>
+  </div>
+  <script type="module" src="./js/main.js"></script>
+</body>
 </html>
