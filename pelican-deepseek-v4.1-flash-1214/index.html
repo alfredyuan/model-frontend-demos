@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#fbb97a" />
+    <meta
+      name="description"
+      content="鹈鹕骑自行车 · 海岸奇遇 —— 一个可以骑进加州日落里的 3D 互动海岸世界。"
+    />
+    <title>鹈鹕骑自行车 · 海岸奇遇</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ffb36b'/%3E%3Ccircle cx='45' cy='19' r='11' fill='%23fff0b8'/%3E%3Cpath d='M9 42c7-4 12 2 20 0s14-4 26 0v14H9z' fill='%2312738d'/%3E%3Ccircle cx='31' cy='43' r='9' fill='%23fff8ea'/%3E%3Cpath d='M34 39c0-6 2-10 9-12' fill='none' stroke='%23fff8ea' stroke-width='9' stroke-linecap='round'/%3E%3Ccircle cx='44' cy='25' r='7' fill='%23fff8ea'/%3E%3Cpath d='M49 23l11 5c-4 4-8 6-13 5z' fill='%23f18a33'/%3E%3Ccircle cx='46' cy='24' r='1.6' fill='%23142b3c'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.js",
+          "three/addons/": "./vendor/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body data-time="sunset">
+    <main id="app">
+      <canvas
+        id="scene-canvas"
+        aria-label="鹈鹕骑着复古自行车行驶在日落时分的海岸木栈道上，可拖动旋转与缩放视角"
+      ></canvas>
+
+      <header class="topbar">
+        <div class="brand glass">
+          <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+            <defs>
+              <linearGradient id="logoBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffdf9c" />
+                <stop offset="0.52" stop-color="#ff9f68" />
+                <stop offset="1" stop-color="#ee5f60" />
+              </linearGradient>
+              <clipPath id="logoClip">
+                <circle cx="24" cy="24" r="23" />
+              </clipPath>
+            </defs>
+            <circle cx="24" cy="24" r="23" fill="url(#logoBg)" />
+            <g clip-path="url(#logoClip)">
+              <circle cx="36.5" cy="12.5" r="8.5" fill="#fff1bd" opacity="0.86" />
+              <path d="M-2 35 C7 31 13 37 21 35.5 S35 32 50 36.5 V50 H-2Z" fill="#0f738d" opacity="0.82" />
+              <path d="M-2 41 C9 37 15 42 24 40 S39 38 50 42.5 V50 H-2Z" fill="#0a4f6b" opacity="0.82" />
+              <g fill="none" stroke="#fff4dd" stroke-width="1.5" opacity="0.78">
+                <circle cx="16.2" cy="40.2" r="4.4" />
+                <circle cx="31.2" cy="40.2" r="4.4" />
+                <path d="M16.2 40.2 L20.5 34.2 H27.4 L31.2 40.2 M20.5 34.2 L23.8 40.2 L27.4 34.2" />
+              </g>
+              <path
+                d="M12.5 28.8 C12.5 21.8 19.8 19.8 24.8 22.8 C27.8 24.8 26.8 31 21.8 33 C17.8 34.8 12.5 32.8 12.5 28.8Z"
+                fill="#fffaf0"
+              />
+              <path
+                d="M23.8 25 C24.8 21 25 17.4 29 15.4"
+                fill="none"
+                stroke="#fffaf0"
+                stroke-width="5"
+                stroke-linecap="round"
+              />
+              <circle cx="29.5" cy="14.2" r="4.9" fill="#fffaf0" />
+              <path d="M33 13.1 L45.2 16.2 C42.2 18.7 39.5 20.6 33.8 20.3Z" fill="#ff9a3c" />
+              <path d="M33.8 16.4 C37 22 41 21.2 45.2 17.4 C41 20.2 37 19.2 33.8 16.4Z" fill="#ef732f" />
+              <path
+                d="M24.4 11.6 C26.4 8 33 8 34.6 11.6 C32 12.7 28 12.7 24.4 11.6Z"
+                fill="#128b91"
+              />
+              <path d="M24.8 11.6 Q30 10.6 35.2 11.6 Q31 14.3 24.8 11.6Z" fill="#103a55" />
+              <circle cx="31.1" cy="14.2" r="1" fill="#122231" />
+              <circle cx="31.4" cy="13.8" r="0.36" fill="#fff" />
+              <path
+                d="M22.8 22.8 C19.2 24.6 17 26.7 15.6 28.9"
+                fill="none"
+                stroke="#e33b30"
+                stroke-width="2.2"
+                stroke-linecap="round"
+              />
+              <path
+                d="M16.5 28.8 C13.8 29.6 12.6 31.7 12.2 33.6"
+                fill="none"
+                stroke="#c92d2d"
+                stroke-width="1.7"
+                stroke-linecap="round"
+              />
+            </g>
+          </svg>
+          <div class="brand-text">
+            <p class="eyebrow">PELICAN · COASTAL ADVENTURE</p>
+            <h1>鹈鹕骑自行车 <span>海岸奇遇</span></h1>
+            <p class="brand-sub">拖动旋转 · 双指缩放 · 陪它追一场海岸日落</p>
+          </div>
+        </div>
+
+        <div class="hud" role="group" aria-label="实时骑行数据">
+          <div class="stat glass">
+            <div class="stat-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M4.5 17.5a8 8 0 1 1 15 0" />
+                <path d="M12 13.5l4-4" />
+                <circle cx="12" cy="14" r="1.3" fill="currentColor" stroke="none" />
+              </svg>
+              <span>速度</span>
+            </div>
+            <div class="stat-readout">
+              <strong id="stat-speed">0.0</strong>
+              <em>km/h</em>
+            </div>
+          </div>
+          <div class="stat glass">
+            <div class="stat-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 19c1-6 6-8 8-8s4-2 3-5" />
+                <circle cx="5.5" cy="19" r="1.6" />
+                <path d="M17 5l2.5 1.5L17 8.5" />
+              </svg>
+              <span>里程</span>
+            </div>
+            <div class="stat-readout">
+              <strong id="stat-distance">0</strong>
+              <em id="stat-distance-unit">m</em>
+            </div>
+          </div>
+          <div class="stat glass" id="stat-fish-card">
+            <div class="stat-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.2 12c3.6-4.6 9.6-4.8 13.6 0-4 4.8-10 4.6-13.6 0z" />
+                <path d="M16.8 12l4-3.2v6.4z" />
+              </svg>
+              <span>小鱼</span>
+            </div>
+            <div class="stat-readout">
+              <strong id="stat-fish">0</strong>
+              <em>条</em>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+
+      <div class="dock-wrap">
+        <section class="dock glass" aria-label="骑行互动控制台">
+          <div class="speed-control">
+            <div class="speed-head">
+              <label for="speed-range">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 15h4l2-7 4 11 2.5-6H21" />
+                </svg>
+                <span>骑行速度</span>
+              </label>
+              <output id="speed-value" for="speed-range">1.2×</output>
+            </div>
+            <input
+              id="speed-range"
+              type="range"
+              min="0.4"
+              max="2.5"
+              step="0.1"
+              value="1.2"
+              aria-label="骑行速度倍率（0.4 倍到 2.5 倍）"
+            />
+          </div>
+
+          <div class="dock-divider" aria-hidden="true"></div>
+
+          <div class="actions" role="group" aria-label="互动按钮">
+            <button id="btn-pause" class="action" type="button" aria-pressed="false" title="暂停骑行（空格）">
+              <span class="action-icon">
+                <svg class="ico ico-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                  <path d="M8.5 5.5v13M15.5 5.5v13" />
+                </svg>
+                <svg class="ico ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5.2l11 6.8-11 6.8z" />
+                </svg>
+              </span>
+              <span class="action-label" id="label-pause">暂停</span>
+            </button>
+
+            <button id="btn-bell" class="action" type="button" title="按响黄铜车铃（B）">
+              <span class="action-icon">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17.8 9.2a5.8 5.8 0 0 0-11.6 0c0 5.7-2.5 6.2-2.5 8.1h16.6c0-1.9-2.5-2.4-2.5-8.1z" />
+                  <path d="M9.8 20.2a2.4 2.4 0 0 0 4.4 0" />
+                  <path d="M12 1.8v1.5" />
+                </svg>
+              </span>
+              <span class="action-label">车铃</span>
+            </button>
+
+            <button id="btn-jump" class="action" type="button" title="跳跃并抬车头（J）">
+              <span class="action-icon">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 18V5" />
+                  <path d="M6.5 10.5L12 5l5.5 5.5" />
+                  <path d="M5 21h14" />
+                  <path d="M4 14.5c.8 1.4 2.2 2.3 4 2.7" />
+                </svg>
+              </span>
+              <span class="action-label">跳跃</span>
+            </button>
+
+            <button id="btn-feed" class="action" type="button" title="投喂一条银色小鱼（F）">
+              <span class="action-icon">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12.2c3.7-4.8 9.8-5 14 0-4.2 5-10.3 4.8-14 0z" />
+                  <path d="M17 12.2l4.2-3.3v6.6z" />
+                  <circle cx="7.4" cy="11" r="0.9" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+              <span class="action-label">投喂</span>
+            </button>
+
+            <button id="btn-time" class="action" type="button" title="切换昼夜（T）">
+              <span class="action-icon">
+                <svg class="ico mode-ico mode-sunset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M3 18.5h18" />
+                  <path d="M7 18.5a5 5 0 0 1 10 0" />
+                  <path d="M12 7.5v2M5.4 11.2l1.5 1.2M18.6 11.2l-1.5 1.2M2.8 15.5h1.6M19.6 15.5h1.6" />
+                </svg>
+                <svg class="ico mode-ico mode-day" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4.2" />
+                  <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" />
+                </svg>
+                <svg class="ico mode-ico mode-night" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 14.6A8.6 8.6 0 0 1 9.4 4 8.6 8.6 0 1 0 20 14.6z" />
+                  <path d="M17 4.2l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5z" />
+                </svg>
+              </span>
+              <span class="action-label" id="label-time">日落</span>
+            </button>
+
+            <button id="btn-camera" class="action" type="button" title="切换视角（C）">
+              <span class="action-icon">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3.5 8.2h3.2l1.7-2.7h7.2l1.7 2.7h3.2v10.6h-17z" />
+                  <circle cx="12" cy="13.2" r="3.4" />
+                </svg>
+              </span>
+              <span class="action-label" id="label-camera">经典</span>
+            </button>
+
+            <button id="btn-sound" class="action" type="button" aria-pressed="true" title="关闭音效（M）">
+              <span class="action-icon">
+                <svg class="ico sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 9.8v4.4h3.6l4.8 3.8V6L7.6 9.8z" />
+                  <path d="M15.8 9.2a4.2 4.2 0 0 1 0 5.6" />
+                  <path d="M18.3 6.6a8 8 0 0 1 0 10.8" />
+                </svg>
+                <svg class="ico sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 9.8v4.4h3.6l4.8 3.8V6L7.6 9.8z" />
+                  <path d="M16 9.4l5 5.2M21 9.4l-5 5.2" />
+                </svg>
+              </span>
+              <span class="action-label" id="label-sound">音效</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div id="loading" role="status" aria-label="正在加载海岸场景">
+      <div class="loader-card">
+        <div class="loader-sun" aria-hidden="true"><span></span></div>
+        <p>正在铺好海岸栈道…</p>
+      </div>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>

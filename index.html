@@ -24,6 +24,7 @@
   .model.claude { background:#c15f3c; }
   .model.gpt { background:#10a37f; }
   .model.gemini { background:#4285f4; }
+  .model.deepseek { background:#4d6bfe; }
   .meta h3 { font-size:16px; font-weight:700; margin-top:8px; }
   .meta dl { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin-top:8px;
     font-size:12.5px; }
@@ -42,6 +43,26 @@
   <p class="topic-sub">题目：生成一个经典的「鹈鹕骑自行车」3D 网页，尽情发挥。各版本都使用本地 Three.js r160，不走 CDN。Gemini 4 Carbon、Claude Fable 5.2、Claude Opus 5.5、GPT-6.1 Sol、GPT-6 Astra、GPT-6.2 Sol、GPT-6.2 Astra 和 GPT-6.3 Astra 用的是同一份提示词；标“同条件重跑”的两版与 GPT-6.2 两版运行条件完全相同，可直接对比（见各卡片的“提示词”链接）。</p>
 
   <div class="grid">
+  <div class="card">
+      <a href="./pelican-deepseek-v4.1-flash-1214/"><img src="./pelican-deepseek-v4.1-flash-1214/preview.png" alt="DeepSeek-V4.1-Flash-1214 版本"></a>
+      <div class="meta">
+        <span class="model deepseek">DeepSeek-V4.1-Flash-1214</span>
+        <h3>鹈鹕骑自行车 · 海岸奇遇</h3>
+        <dl>
+          <dt>工具</dt><dd>Pi Agent 1.10.0 · API deepseek-flash（thinking high）· 隔离目录从零生成</dd>
+          <dt>日期</dt><dd>2026-12-14</dd>
+          <dt>过程</dt><dd>使用与 GPT-6.3 Astra 详细规格版完全相同的 6.6 KB 模块化提示词，自动拉起本机 Chrome CDP 做了多轮视觉看图迭代（186 轮调用、审看 72 张渲染图）；页面代码未经任何人工修改</dd>
+          <dt>内容</dt><dd>加州日落渐变天空球与体积云、动态波光海面与 3 艘帆船、双光束红白灯塔岛、木栈道与悬绳木桩、海滨路灯花草山坡、交叉辐条复古单车、藤篮小鱼、双腿踩踏联动、实时 HUD 与全套 7 项互动/Web Audio 音效</dd>
+          <dt>耗时/用量</dt><dd>约 52 分钟 · 输出 384k tokens（输入缓存 62.8M）· 成本约 $0.93 · 7 个文件共 7,395 行 / 246.8 KB</dd>
+          <dt>已知问题</dt><dd>桌面（1280×800）与竖屏（500×844）Chrome 渲染及零控制台报错校验通过；安卓真机帧率未实测</dd>
+        </dl>
+        <div class="links">
+          <a href="./pelican-deepseek-v4.1-flash-1214/">打开页面 →</a>
+          <a href="./pelican-deepseek-v4.1-flash-1214/PROMPT.md">提示词</a>
+        </div>
+      </div>
+    </div>
+
   <div class="card">
       <a href="./pelican-gpt-6.3-astra/"><img src="./pelican-gpt-6.3-astra/preview.png" alt="GPT-6.3 Astra 版本"></a>
       <div class="meta">
