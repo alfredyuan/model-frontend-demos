@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>鹈鹕骑行记</title>
+<meta name="description" content="一只戴海魂围巾的鹈鹕，骑着红色自行车沿海岸线前进。Three.js 3D 网页。">
+<meta name="theme-color" content="#1f7fcb">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f8fcf'/%3E%3Ccircle cx='11' cy='12' r='7' fill='%23fff'/%3E%3Cpath d='M15 9l15 5-13 9z' fill='%23f7a12b'/%3E%3Ccircle cx='12' cy='10' r='1.6' fill='%23142c44'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="scene" aria-label="鹈鹕骑自行车的 3D 场景，可拖动旋转视角"></canvas>
+
+<header class="hud">
+  <h1>鹈鹕骑行记</h1>
+  <p><span id="km">0.00</span> 公里<i></i>吃了 <span id="fish">0</span> 条鱼</p>
+</header>
+
+<p id="hint" role="status">点鹈鹕起飞，点海面抛鱼，拖动可环视</p>
+
+<nav class="dock" aria-label="控制">
+  <label class="speed">
+    <span>速度</span>
+    <input id="speed" type="range" min="2" max="12" step="0.1" value="5.5" aria-label="骑行速度">
+    <output id="kmh" for="speed">20 km/h</output>
+  </label>
+  <div class="keys">
+    <button id="b-fish" title="快捷键 F"><svg viewBox="0 0 24 24"><path d="M2.5 12c3.4-5 10-6.4 14-2.4L21.500 6v12l-5-3.600c-4 4-10.600 2.600-14-2.400z"/><circle cx="7.600" cy="11" r=".9" class="dot"/></svg><span>抛条鱼</span></button>
+    <button id="b-jump" title="快捷键 空格"><svg viewBox="0 0 24 24"><path d="M2 9c4-3.500 7.500-2.500 10 2.500C14.500 6.500 18 5.500 22 9c-3.500 0-5.500 1.200-6.500 3.500M2 9c3.500 0 5.500 1.200 6.500 3.500M12 11.500V20M9 17l3 3 3-3" transform="matrix(1 0 0 1 0 -1)"/></svg><span>起飞</span></button>
+    <button id="b-bell" title="快捷键 B"><svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 0 1 16 0zM2.500 16h19M12 8V5.500M9.500 5h5M10 19.500h4"/></svg><span>按铃</span></button>
+    <button id="b-mood" title="快捷键 T"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg><span id="mood">晴日</span></button>
+    <button id="b-cam" title="快捷键 C"><svg viewBox="0 0 24 24"><rect x="2.500" y="7" width="19" height="12.500" rx="2.500"/><path d="M8 7l1.500-2.500h5L16 7"/><circle cx="12" cy="13" r="3.600"/></svg><span id="cam">主视角</span></button>
+  </div>
+</nav>
+
+<div id="fatal" hidden><p></p></div>
+<noscript><div id="fatal"><p>这个页面需要启用 JavaScript。</p></div></noscript>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+:root {
+  --ink: #17324d;
+  --paper: #fff8ea;
+  --coral: #d8402c;
+  --line: rgba(23, 50, 77, .16);
+  --pad: max(14px, env(safe-area-inset-left));
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #9fd3ea; }
+body {
+  color: var(--ink);
+  font: 500 14px/1.4 "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  user-select: none; -webkit-user-select: none;
+}
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+#scene:active { cursor: grabbing; }
+
+.hud {
+  position: fixed; left: var(--pad); top: max(14px, env(safe-area-inset-top)); pointer-events: none;
+  color: var(--paper); text-shadow: 0 1px 2px rgba(15, 40, 66, .55), 0 0 14px rgba(15, 40, 66, .35);
+}
+.hud h1 { font: 700 26px/1.15 "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif; }
+.hud p { margin-top: 4px; font-variant-numeric: tabular-nums; }
+.hud i { display: inline-block; width: 1px; height: .8em; margin: 0 9px; background: currentColor; opacity: .6; vertical-align: -1px; }
+
+#hint {
+  position: fixed; left: 50%; bottom: calc(var(--dock, 150px) + 14px); transform: translateX(-50%);
+  width: max-content; max-width: 92vw; padding: 7px 14px; border-radius: 8px;
+  color: var(--paper); background: rgba(23, 50, 77, .82); pointer-events: none; transition: opacity .5s;
+}
+#hint.off { opacity: 0; }
+
+.dock {
+  position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(430px, calc(100vw - 20px)); padding: 6px 8px 7px; border-radius: 16px;
+  background: var(--paper); box-shadow: 0 6px 22px rgba(12, 34, 56, .26);
+}
+.speed { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.speed output { min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
+.speed input { flex: 1; min-width: 0; height: 40px; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: none; }
+.speed input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--coral) var(--v, 35%), var(--line) var(--v, 35%)); }
+.speed input::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.speed input::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--coral); }
+.speed input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%; background: var(--paper); border: 5px solid var(--coral); }
+.speed input::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--paper); border: 5px solid var(--coral); }
+
+.keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding-top: 5px; }
+.keys button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 54px; padding: 5px 0;
+  border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; touch-action: manipulation; white-space: nowrap;
+}
+.keys svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.keys .dot { fill: currentColor; stroke: none; }
+.keys button:active { background: var(--coral); color: var(--paper); }
+@media (hover: hover) { .keys button:hover:not(:active) { background: rgba(23, 50, 77, .08); } }
+:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+
+#fatal { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: var(--paper); text-align: center; font-size: 16px; }
+#fatal[hidden] { display: none; }
+
+@media (min-width: 900px) { .hud { left: 28px; top: 24px; } .hud h1 { font-size: 34px; } }
+/* 手机横屏：把控制条压成一行 */
+@media (max-height: 480px) and (min-width: 600px) {
+  .dock { display: flex; align-items: center; width: min(720px, calc(100vw - 24px)); padding: 4px 10px; }
+  .speed { flex: 1; border: 0; } .keys { flex: 1.5; padding: 0; } .keys button { min-height: 48px; } .keys svg { width: 21px; height: 21px; }
+}
