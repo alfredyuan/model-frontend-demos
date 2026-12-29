@@ -1,0 +1,175 @@
+:root {
+  --ink: #173b50;
+  --coral: #f66541;
+  --seam: #58452a29;
+  --pad: clamp(18px, 2.6vw, 44px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  font: 700 16px/1.2 "Avenir Next", "Trebuchet MS", "PingFang SC", "Microsoft Yahei", "Noto Sans CJK SC", sans-serif;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+* {box-sizing: border-box}
+body, h1 {margin: 0}
+body {overflow: hidden; background: #fabe8b}
+#view {
+  display: block; position: fixed; inset: 0; width: 100%; height: 100%;
+  cursor: grab; touch-action: none;
+}
+#view:active {cursor: grabbing}
+.sprite {position: absolute; width: 0; height: 0; pointer-events: none}
+.icon {
+  display: block; width: 34px; height: 34px; fill: none;
+  stroke: currentColor; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round;
+}
+.glass {
+  background: linear-gradient(176deg,#fffdf0f2,#fff6e2eb);
+  border: 2px solid #fffef3ed;
+  box-shadow: 0 5px 0 #57381920, 0 9px 24px #67371426, inset 0 -2px 1px #f4cd9559;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+header {
+  position: fixed; top: calc(var(--safe-t) + 24px);
+  left: max(var(--pad),env(safe-area-inset-left)); right: max(var(--pad),env(safe-area-inset-right));
+  display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+}
+.brand {display: flex; align-items: center; gap: 11px; filter: drop-shadow(0 3px 0 #30415833)}
+.brand svg {width: 78px; height: 78px}
+h1 {
+  font-size: 35px; letter-spacing: 2px; font-weight: 1000; line-height: 1.3;
+  color: #fff9dc; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill;
+  text-shadow: 0 3px var(--ink); transform: rotate(-3deg); white-space: nowrap;
+}
+.brand span {
+  display: block; margin: 6px 0 0 1px;
+  font: 900 12px/1.32 "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  letter-spacing: 2.65px; text-align: center; color: #fffbe7;
+  background: var(--ink); border-radius: 12px; transform: rotate(-3deg);
+}
+.stats, .stats div {display: flex; align-items: center}
+.stats {border-radius: 32px; padding: 12px 5px}
+.stats div {padding: 0 19px; gap: 5px; height: 30px}
+.stats div+div {border-left: 1px solid var(--seam)}
+.stats .icon {width: 30px; height: 30px; margin-right: 3px}
+.stats output {font: 900 23px/1 "Avenir Next", "Trebuchet MS", sans-serif; letter-spacing: -.7px}
+.stats small {font-size: 13px; color: #466375; margin-top: 6px}
+.dock {
+  position: fixed; bottom: calc(var(--safe-b) + clamp(18px,3.8vh,40px));
+  left: 50%; transform: translateX(-50%);
+  padding: 11px 13px 12px 21px; display: flex; align-items: center; border-radius: 31px;
+}
+.ride {display: flex; align-items: center; gap: 19px; padding-right: 23px}
+button, input {font: inherit; color: inherit; cursor: pointer; margin: 0; padding: 0}
+button {
+  border: none; background: none; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; touch-action: manipulation;
+  transition: background-color .18s, transform .17s;
+}
+button:focus-visible,input:focus-visible {outline: 3px solid #13819c; outline-offset: 2px}
+#pause {
+  width: 54px; height: 54px; border-radius: 50%;
+  background: linear-gradient(#ff8851,#fa5938);
+  box-shadow: inset 0 2px 1px #ffeabd80, 0 3px 0 #cd4328, 0 5px 10px #cd43282b;
+}
+#pause svg {width: 29px; height: 29px; fill: #fffeef}
+.speed {width: clamp(128px,13vw,179px); display: flex; flex-direction: column; gap: 3px}
+.speed span {display: flex; justify-content: space-between; align-items: baseline; font-size: 14px}
+.speed output {font: 900 17px "Trebuchet MS", sans-serif; color: #de5031}
+#speed {
+  --progress: 28.57%; width: 100%; height: 23px; appearance: none;
+  background: transparent; touch-action: none;
+  --track: linear-gradient(90deg,var(--coral) var(--progress),#dbdacc var(--progress));
+}
+#speed::-webkit-slider-runnable-track {height: 7px; border-radius: 10px; background: var(--track)}
+#speed::-moz-range-track {height: 7px; border-radius: 10px; background: var(--track)}
+#speed::-webkit-slider-thumb {
+  appearance: none; width: 19px; height: 19px; border: 3px solid #fffef4; border-radius: 50%;
+  background: var(--coral); box-shadow: 0 1px 5px #51250e66; margin-top: -6px;
+}
+#speed::-moz-range-thumb {
+  width: 13px; height: 13px; border: 3px solid #fffef4; border-radius: 50%;
+  background: var(--coral); box-shadow: 0 1px 5px #51250e66;
+}
+.actions {display: flex; padding-left: 12px; position: relative}
+.actions+.actions {margin-left: 12px}
+.actions:before {
+  content: ""; width: 1px; background: var(--seam);
+  position: absolute; left: 0; top: 12%; bottom: 12%;
+}
+.actions button {
+  width: clamp(62px,5.9vw,84px); height: 64px; border-radius: 18px;
+  font-size: 14px; gap: 3px; letter-spacing: .5px;
+}
+.actions .icon {transition: transform .2s ease}
+@media (hover:hover) {
+  .actions button:hover {background: #ffda975c}
+  .actions button:hover .icon {transform: translateY(-2px) rotate(-7deg)}
+  #pause:hover {transform: scale(1.06)}
+}
+.dock button:active {transform: scale(.91)}
+#toast {
+  pointer-events: none; position: fixed; top: calc(38px + var(--safe-t)); left: 50%;
+  border-radius: 22px; padding: 10px 20px; background: #12354ada; color: #fffbe9;
+  opacity: 0; transform: translate(-50%,-6px); transition: opacity .2s,transform .2s;
+  font-size: 14px; white-space: nowrap;
+}
+#toast.show {opacity: 1; transform: translate(-50%,0)}
+@media (max-width: 1000px) {
+  #toast {top: calc(108px + var(--safe-t))}
+  .stats div {padding: 0 12px}
+  .brand svg {width: 64px; height: 64px}
+  h1 {font-size: 28px}
+  .brand span {font-size: 10px; letter-spacing: 1.9px}
+}
+@media (max-width: 730px) and (orientation: portrait) {
+  header {top: calc(var(--safe-t) + 17px); left: 13px; right: 13px}
+  .brand {gap: 5px}
+  .brand svg {width: 11vw; height: 11vw}
+  h1 {font-size: 4.45vw; -webkit-text-stroke-width: 3px; letter-spacing: .5px; text-shadow: 0 2px var(--ink)}
+  .brand span {font-size: 1.7vw; letter-spacing: .25vw; margin-top: 3px}
+  .stats {padding: 8px 1px}
+  .stats div {height: 22px; padding: 0 1.55vw; gap: 2px}
+  .stats output {font-size: 3.7vw; letter-spacing: -.5px}
+  .stats .icon {width: 5vw; height: 5vw; margin-right: 0}
+  .stats small {font-size: 2.45vw; margin-top: 3px}
+  #toast {top: calc(95px + var(--safe-t))}
+  .dock {
+    display: grid; grid-template-columns: 1fr 1fr; padding: 13px 10px 9px;
+    width: min(94%,490px); bottom: calc(var(--safe-b) + 14px); border-radius: 27px;
+  }
+  .ride {grid-column: 1/-1; padding: 0 11px 9px; margin: 0 4px 6px; border-bottom: 1px solid var(--seam)}
+  #pause {width: 44px; height: 44px; flex: none}
+  #pause svg {width: 25px}
+  .speed {width: 100%; gap: 0}
+  .actions {padding: 0}
+  .actions+.actions {margin: 0}
+  .actions:first-of-type:before,.ride+.actions:before {display: none}
+  .actions button {width: 33.333%; height: 59px; font-size: 13px; gap: 3px}
+  .actions .icon {width: 30px; height: 30px}
+}
+@media (max-width: 730px) and (orientation: landscape), (max-height: 550px) and (orientation: landscape) {
+  header {top: calc(var(--safe-t) + 7px)}
+  .brand {gap: 5px}
+  .brand svg {width: 42px; height: 42px}
+  h1 {font-size: 20px; -webkit-text-stroke-width: 3px}
+  .brand span {font-size: 8px; letter-spacing: 1px; margin-top: 2px}
+  .stats {padding: 6px 0}
+  .stats div {height: 21px; padding: 0 8px; gap: 2px}
+  .stats output {font-size: 15px}
+  .stats .icon {width: 20px; height: 20px}
+  .stats small {font-size: 10px; margin-top: 3px}
+  .dock {padding: 4px 9px; bottom: calc(var(--safe-b) + 7px); border-radius: 22px}
+  .actions {padding-left: 4px}
+  .actions+.actions {margin-left: 4px}
+  .actions button {width: min(7.9vw,53px); height: 46px; font-size: 11px; gap: 0}
+  .actions .icon {width: 25px; height: 25px}
+  .ride {gap: 10px; padding: 0 11px 0 2px}
+  .speed {width: 18vw; gap: 0}
+  .speed span,.speed output {font-size: 12px}
+  #pause {width: 37px; height: 37px}
+  #pause svg {width: 22px}
+  #toast {top: calc(53px + var(--safe-t)); font-size: 12px; padding: 5px 12px}
+}

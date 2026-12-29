@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#73bbde">
+  <title>海岸奇遇 · Pelican Ride</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}
+  </script>
+</head>
+<body>
+  <canvas id="view" aria-label="鹈鹕骑自行车的海岸世界。拖动旋转视角，双指或滚轮缩放。"></canvas>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="fish" viewBox="0 0 40 40">
+        <path d="M11 20C17 8 30 10 36 19Q31 31 17 28L11 24 3 30 5 21 3 13Z" fill="#56c8df"/>
+        <path d="M14 25q12 2 21-5-6 12-21 5Z" fill="#fffdf2" stroke="none"/>
+        <path d="M16 14 19 9 26 12M23 28l-5 4-1-5" fill="#ffb448"/>
+        <path d="M26 14q-5 6 0 12" fill="none"/>
+        <circle cx="30" cy="18.5" r="1.65" fill="currentColor" stroke="none"/>
+      </symbol>
+      <symbol id="pauseIcon" viewBox="0 0 32 32">
+        <rect x="7" y="5" width="6.5" height="22" rx="2.4"/>
+        <rect x="18.5" y="5" width="6.5" height="22" rx="2.4"/>
+      </symbol>
+      <symbol id="playIcon" viewBox="0 0 32 32">
+        <path d="M9 6q0-3 3-2l16 10q3 2 0 4L12 28q-3 1-3-2Z"/>
+      </symbol>
+      <symbol id="dayIcon" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="10" fill="#ffca38"/>
+        <path d="M20 3v4m0 26v4M3 20h4m26 0h4M8 8l3 3m18 18 3 3M8 32l3-3m18-18 3-3"/>
+      </symbol>
+      <symbol id="sunsetIcon" viewBox="0 0 40 40">
+        <path d="M9 25a11 11 0 0 1 22 0" fill="#ff9850"/>
+        <path d="M20 5v4m-12 1 3 3m18 0 3-3M3 18l3 1m28 0 3-1"/>
+        <path d="M3 25h34M8 30h24m-18 5h12" stroke="#237e9c"/>
+      </symbol>
+      <symbol id="nightIcon" viewBox="0 0 40 40">
+        <path d="M29 29A15 15 0 0 1 14 5a15.5 15.5 0 1 0 15 24Z" fill="#ffde79"/>
+        <path d="m28 5 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#ffe378"/>
+      </symbol>
+      <symbol id="soundOff" viewBox="0 0 40 40">
+        <path d="M5 15h7l9-8v26l-9-8H5Z" fill="#b5ccdf"/>
+        <path d="m28 16 8 8m-8 0 8-8"/>
+      </symbol>
+      <symbol id="soundOn" viewBox="0 0 40 40">
+        <path d="M5 15h7l9-8v26l-9-8H5Z" fill="#72cbd4"/>
+        <path d="M27 15q5 5 0 10m5-15q9 10 0 20"/>
+      </symbol>
+    </defs>
+  </svg>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 88 88" aria-hidden="true">
+        <circle cx="43" cy="44" r="39" fill="#fff6cf" stroke="#173a51" stroke-width="3"/>
+        <circle cx="43" cy="44" r="34" fill="#6bd4dc"/>
+        <circle cx="25" cy="31" r="10" fill="#ffdb74"/>
+        <g stroke="#173a51" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M29 65C23 60 24 55 29 48L30 35Q30 21 43 21Q57 21 56 37L62 47 49 50Q47 58 53 64" fill="#fffdf0"/>
+          <path d="M47 42Q55 64 82 41L55 35Z" fill="#ff8d36"/>
+          <path d="M47 42Q49 34 55 34L77 37Q87 39 82 43Z" fill="#ffcc46"/>
+          <path d="M29 28Q20 25 23 19Q25 14 35 14Q46 8 52 15Q56 20 51 23Z" fill="#fffdf0"/>
+          <path d="m29 27 24-6 5 3-28 8Z" fill="#18465c"/>
+          <path d="M26 51Q36 58 49 53L51 59Q39 64 24 57L13 60 18 54 14 47Z" fill="#ff5741"/>
+          <path d="M14 62Q20 57 30 63T47 64T68 64Q44 91 17 67Z" fill="#2986ad" stroke="none"/>
+          <path d="M17 63Q22 59 30 64T47 65T68 64" fill="none" stroke="#fffdf0"/>
+        </g>
+        <circle cx="43" cy="37" r="4" fill="#173a51"/>
+        <circle cx="44" cy="36" r="1.35" fill="#fff"/>
+        <ellipse cx="37" cy="43" rx="4" ry="2.5" fill="#ffb599"/>
+      </svg>
+      <div><h1>海岸奇遇</h1><span>PELICAN RIDE</span></div>
+    </div>
+    <div class="stats glass" aria-label="实时骑行数据">
+      <div title="骑行速度">
+        <svg class="icon" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M5 30a17 17 0 1 1 30 0Z" fill="#75dbcf"/>
+          <path d="M10 28a11 11 0 0 1 20 0" fill="#fff7df" stroke="none"/>
+          <path d="M20 9v3M9 16l3 2m19-2-3 2M20 25l6-10"/>
+          <circle cx="20" cy="25" r="2" fill="currentColor"/>
+        </svg>
+        <output id="velocity">0.0</output><small>km/h</small>
+      </div>
+      <div title="累计里程">
+        <svg class="icon" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M15 25H8a5 5 0 0 0 0 10h21" stroke-dasharray="3 4"/>
+          <path d="M33 15q0 7-11 17Q11 22 11 15a11 11 0 1 1 22 0Z" fill="#ff8059"/>
+          <circle cx="22" cy="15" r="4" fill="#fff4da"/>
+        </svg>
+        <output id="distance">0</output><small id="unit">m</small>
+      </div>
+      <div title="已接小鱼"><svg class="icon" aria-hidden="true"><use href="#fish"/></svg><output id="caught">0</output></div>
+    </div>
+  </header>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <nav class="dock glass" aria-label="骑行控制">
+    <div class="ride">
+      <button id="pause" aria-label="暂停" title="暂停 / 继续（空格）">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#pauseIcon"/></svg>
+      </button>
+      <label class="speed">
+        <span>骑行速度 <output id="rate">1.0×</output></span>
+        <input type="range" min="0.4" max="2.5" value="1" step="0.1" id="speed" aria-label="骑行速度倍率">
+      </label>
+    </div>
+    <div class="actions">
+      <button id="bell" title="按车铃（B）">
+        <svg class="icon" viewBox="0 0 40 40" aria-hidden="true">
+          <g transform="rotate(12 20 20)">
+            <circle cx="20" cy="31" r="4" fill="#f48331"/>
+            <circle cx="20" cy="8" r="3" fill="#ffba2d"/>
+            <path d="M7 29q-3-2 1-5 2-2 2-6a10 10 0 0 1 20 0q0 4 2 6 4 3 1 5Z" fill="#ffca39"/>
+            <path d="M14 18q0-4 4-5" stroke="#fffced"/>
+          </g>
+          <path d="m5 10 2 3m2-8 2 3m23 1-2 2m5 4-2 1"/>
+        </svg>
+        按铃
+      </button>
+      <button id="jump" title="跳跃（J）">
+        <svg class="icon" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M8 20 20 6l12 14h-7v9H15v-9Z" fill="#6cd4ba"/>
+          <path d="M6 26v4m28-4v4M11 35h18"/>
+        </svg>
+        跳跃
+      </button>
+      <button id="feed" title="投喂小鱼（F）">
+        <svg class="icon" viewBox="0 0 40 40" aria-hidden="true">
+          <use href="#fish" transform="rotate(-24 20 20)"/>
+          <path d="M8 5v7M4.5 8.5h7M31 27v7m-3.5-3.5h7" stroke="#e48924"/>
+        </svg>
+        投喂
+      </button>
+    </div>
+    <div class="actions">
+      <button id="time" title="切换昼夜">
+        <svg class="icon" aria-hidden="true"><use href="#sunsetIcon"/></svg><span>日落</span>
+      </button>
+      <button id="camera" title="切换视角（C）">
+        <svg class="icon" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M4 15q0-4 4-4h5l2-4h10l2 4h5q4 0 4 4v14q0 4-4 4H8q-4 0-4-4Z" fill="#8ebddb"/>
+          <circle cx="20" cy="22" r="7" fill="#fff9df"/>
+          <circle cx="30" cy="16" r="1.6" stroke="none" fill="currentColor"/>
+        </svg>
+        视角
+      </button>
+      <button id="sound" title="打开音效" aria-pressed="false">
+        <svg class="icon" aria-hidden="true"><use href="#soundOff"/></svg>音效
+      </button>
+    </div>
+  </nav>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
