@@ -199,8 +199,11 @@
             <button id="btn-hub-backdrop" class="hud-tool-btn" type="button" title="切换卧室/校园背景">
               <span id="hub-backdrop-icon">🏠</span>
             </button>
-            <button id="btn-hub-mute" class="hud-tool-btn" type="button" title="切换声音">
+            <button id="btn-hub-mute" class="hud-tool-btn" type="button" title="切换音乐">
               <span class="mute-icon">🔊</span>
+            </button>
+            <button id="btn-hub-voice" class="hud-tool-btn" type="button" title="切换角色中文语音">
+              <span class="voice-icon">🗣️</span>
             </button>
             <button id="btn-hub-save" class="hud-tool-btn" type="button" title="存档与导出存档码">💾</button>
             <button id="btn-hub-gallery" class="hud-tool-btn" type="button" title="回想画廊">🖼️</button>
@@ -344,6 +347,9 @@
         <div class="stage-tools">
           <button id="btn-stage-backlog" class="stage-tool-btn" type="button">📜 历史记录</button>
           <button id="btn-stage-fast" class="stage-tool-btn" type="button" aria-pressed="false">⏩ 快进</button>
+          <button id="btn-stage-voice" class="stage-tool-btn" type="button" aria-label="语音开关" title="角色中文语音开关">
+            <span class="voice-icon">🗣️</span>
+          </button>
           <button id="btn-stage-mute" class="stage-tool-btn" type="button" aria-label="静音切换">
             <span class="mute-icon">🔊</span>
           </button>
@@ -367,6 +373,7 @@
       <!-- Classic 1996 Cream-Border Dialogue Box -->
       <div id="stage-dialogue-box" class="dialogue-box" role="button" tabindex="0" aria-label="点击继续对话">
         <div id="stage-speaker" class="speaker-plate" hidden>白川 诗音</div>
+        <button id="btn-stage-replay-voice" class="btn-replay-voice" type="button" hidden title="重听这句语音">🔊 重听</button>
         <div class="dialogue-body">
           <p id="stage-text" class="dialogue-text"></p>
         </div>

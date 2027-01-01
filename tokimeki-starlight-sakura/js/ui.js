@@ -478,6 +478,30 @@ function updateMuteButtons() {
   });
 }
 
+function updateVoiceButtons() {
+  let on = true;
+  try {
+    on = typeof audio.isVoiceEnabled === 'function' ? Boolean(audio.isVoiceEnabled()) : true;
+  } catch {
+    on = true;
+  }
+  document.querySelectorAll('.voice-icon').forEach((el) => {
+    el.textContent = on ? '🗣️' : '🔕';
+    el.closest('button')?.classList.toggle('voice-muted', !on);
+  });
+}
+
+function handleToggleVoice() {
+  ensureAudioUnlocked();
+  try {
+    audio.toggleVoice?.();
+  } catch {
+    // ignore
+  }
+  updateVoiceButtons();
+  playSfx('click');
+}
+
 function handleToggleMute() {
   ensureAudioUnlocked();
   try {
@@ -680,6 +704,7 @@ function switchScreen(screenName) {
   if (!SCREEN_IDS.includes(screenName)) return;
   closeModal();
   clearStageTimers();
+  try { audio.stopVoice?.(); } catch { /* ignore */ }
 
   SCREEN_IDS.forEach((name) => {
     const el = $(`screen-${name}`);
@@ -1675,6 +1700,25 @@ function renderCurrentBeat() {
     text: fullText,
   });
   if (uiState.backlog.length > 80) uiState.backlog.shift();
+
+  // Warm per-character Chinese Neural TTS playback (skip when fast-forwarding)
+  const voiceCharId = beat.charId || (beat.speaker === '电话里的声音' ? 'haruka' : null);
+  const replayBtn = $('btn-stage-replay-voice');
+  if (voiceCharId && !uiState.fastForward) {
+    try {
+      audio.playVoice?.({
+        charId: voiceCharId,
+        speaker: beat.speaker || '',
+        expr: beat.expr || uiState.currentExpr || 'normal',
+        text: beat.text || fullText,
+        playerName: uiState.state?.playerName || '',
+      });
+    } catch { /* ignore */ }
+    if (replayBtn) replayBtn.hidden = false;
+  } else {
+    try { audio.stopVoice?.(); } catch { /* ignore */ }
+    if (replayBtn) replayBtn.hidden = !voiceCharId;
+  }
 
   // Typewriter text reveal
   startTypewriter(fullText);
@@ -2980,6 +3024,7 @@ function bindGlobalEvents() {
 
   // Hub topbar & Sunday dock
   $('btn-hub-mute')?.addEventListener('click', handleToggleMute);
+  $('btn-hub-voice')?.addEventListener('click', handleToggleVoice);
   $('btn-hub-save')?.addEventListener('click', () => openSaveModal('export'));
   $('btn-hub-gallery')?.addEventListener('click', () => openGalleryModal());
   $('btn-hub-title')?.addEventListener('click', () => {
@@ -3041,10 +3086,21 @@ function bindGlobalEvents() {
       advanceStage();
     }
   });
+  $('btn-stage-voice')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    handleToggleVoice();
+  });
   $('btn-stage-mute')?.addEventListener('click', (e) => {
     e.stopPropagation();
     handleToggleMute();
   });
+  $('btn-stage-replay-voice')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    ensureAudioUnlocked();
+    try { audio.replayLastVoice?.(); } catch { /* ignore */ }
+  });
+  updateVoiceButtons();
+  try { audio.loadVoiceMap?.(); } catch { /* ignore */ }
 
   // Ending controls
   $('btn-ending-replay')?.addEventListener('click', () => {

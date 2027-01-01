@@ -788,8 +788,207 @@ export class SoundEngine {
   #timer = null;
   #muted = false;
   #volume = 0.8;
+  #voiceEnabled = true;
+  #voiceMap = null;
+  #voiceTextIndex = null;
+  #voiceMapPromise = null;
+  #voiceEl = null;
+  #voiceToken = 0;
+  #lastVoiceReq = null;
+  #ducked = false;
+
+  constructor() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const saved = localStorage.getItem('tokimeki_voice_enabled');
+        if (saved === '0') this.#voiceEnabled = false;
+      }
+    } catch { /* ignore */ }
+  }
+
+  async loadVoiceMap() {
+    if (this.#voiceMap) return this.#voiceMap;
+    if (this.#voiceMapPromise) return this.#voiceMapPromise;
+    if (typeof fetch !== 'function' || typeof window === 'undefined') return null;
+    this.#voiceMapPromise = fetch('./assets/voices/voice_map.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || typeof data !== 'object') return null;
+        this.#voiceMap = data;
+        const idx = Object.create(null);
+        for (const [k, fname] of Object.entries(data)) {
+          const p1 = k.indexOf('|');
+          const p2 = p1 >= 0 ? k.indexOf('|', p1 + 1) : -1;
+          if (p1 > 0 && p2 > p1) {
+            const cid = k.slice(0, p1);
+            const txt = k.slice(p2 + 1);
+            const fk = `${cid}|${txt}`;
+            if (!idx[fk]) idx[fk] = fname;
+          }
+        }
+        this.#voiceTextIndex = idx;
+        return data;
+      })
+      .catch(() => null);
+    return this.#voiceMapPromise;
+  }
+
+  #lookupVoiceFile(charId, expr, text, playerName) {
+    if (!this.#voiceMap || !charId || !text) return null;
+    const candidates = [text];
+    if (playerName && text.includes(playerName)) {
+      candidates.push(text.split(playerName).join('{player}'));
+    }
+    const e = expr || 'normal';
+    for (const t of candidates) {
+      const exact = this.#voiceMap[`${charId}|${e}|${t}`];
+      if (exact) return exact;
+      const norm = this.#voiceMap[`${charId}|normal|${t}`];
+      if (norm) return norm;
+      const any = this.#voiceTextIndex?.[`${charId}|${t}`];
+      if (any) return any;
+    }
+    return null;
+  }
+
+  #setDuck(ducked) {
+    this.#ducked = Boolean(ducked);
+    if (!this.#mixer?.music || !this.#ctx || this.#ctx.state !== 'running') return;
+    const target = this.#ducked ? 0.34 : 1.0;
+    this.#mixer.music.gain.setTargetAtTime(target, this.#ctx.currentTime, 0.08);
+  }
+
+  stopVoice() {
+    this.#voiceToken += 1;
+    if (this.#voiceEl) {
+      try {
+        this.#voiceEl.onended = null;
+        this.#voiceEl.onerror = null;
+        this.#voiceEl.pause();
+        this.#voiceEl.currentTime = 0;
+      } catch { /* ignore */ }
+      this.#voiceEl = null;
+    }
+    try {
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    } catch { /* ignore */ }
+    this.#setDuck(false);
+  }
+
+  playVoice(req) {
+    this.stopVoice();
+    if (!req || typeof req !== 'object') {
+      this.#lastVoiceReq = null;
+      return false;
+    }
+    const charId = req.charId || (req.speaker === '电话里的声音' ? 'haruka' : null);
+    const text = typeof req.text === 'string' ? req.text.trim() : '';
+    if (!charId || !text) {
+      this.#lastVoiceReq = null;
+      return false;
+    }
+    this.#lastVoiceReq = { charId, expr: req.expr || 'normal', text, playerName: req.playerName || '' };
+    if (!this.#voiceEnabled || this.#muted || this.#volume === 0 || typeof Audio === 'undefined') {
+      return false;
+    }
+    const token = ++this.#voiceToken;
+    const startWithMap = () => {
+      if (token !== this.#voiceToken || !this.#voiceEnabled || this.#muted) return;
+      const fname = this.#lookupVoiceFile(charId, req.expr, text, req.playerName);
+      if (fname) {
+        try {
+          const el = new Audio(`./assets/voices/${fname}`);
+          el.volume = Math.max(0, Math.min(1, this.#volume * 1.08));
+          this.#voiceEl = el;
+          this.#setDuck(true);
+          el.onended = () => {
+            if (token === this.#voiceToken) {
+              this.#voiceEl = null;
+              this.#setDuck(false);
+            }
+          };
+          el.onerror = () => {
+            if (token === this.#voiceToken) {
+              this.#voiceEl = null;
+              this.#setDuck(false);
+            }
+          };
+          const p = el.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+              if (token === this.#voiceToken) this.#setDuck(false);
+            });
+          }
+        } catch {
+          this.#setDuck(false);
+        }
+      } else {
+        this.#speakFallback(charId, text, token);
+      }
+    };
+    if (this.#voiceMap) {
+      startWithMap();
+    } else {
+      this.loadVoiceMap().then(startWithMap);
+    }
+    return true;
+  }
+
+  #speakFallback(charId, text, token) {
+    try {
+      if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+      if (token !== this.#voiceToken || !this.#voiceEnabled || this.#muted) return;
+      const cleaned = text.replace(/^[“"「『]+|[”"」』]+$/g, '').replace(/（[^）]{1,18}）/g, '').trim();
+      if (!cleaned) return;
+      const u = new SpeechSynthesisUtterance(cleaned);
+      u.lang = 'zh-CN';
+      u.volume = Math.max(0, Math.min(1, this.#volume));
+      u.pitch = charId === 'kenta' ? 0.92 : (charId === 'haruka' ? 1.18 : 1.06);
+      u.rate = charId === 'kanade' || charId === 'yukari' ? 0.92 : 1.0;
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      const zh = voices.find((v) => /zh[-_](CN|TW)/i.test(v.lang));
+      if (zh) u.voice = zh;
+      this.#setDuck(true);
+      u.onend = () => { if (token === this.#voiceToken) this.#setDuck(false); };
+      u.onerror = () => { if (token === this.#voiceToken) this.#setDuck(false); };
+      window.speechSynthesis.speak(u);
+    } catch {
+      this.#setDuck(false);
+    }
+  }
+
+  replayLastVoice() {
+    if (!this.#lastVoiceReq) return false;
+    return this.playVoice(this.#lastVoiceReq);
+  }
+
+  hasLastVoice() {
+    return Boolean(this.#lastVoiceReq);
+  }
+
+  setVoiceEnabled(enabled) {
+    this.#voiceEnabled = Boolean(enabled);
+    if (!this.#voiceEnabled) this.stopVoice();
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('tokimeki_voice_enabled', this.#voiceEnabled ? '1' : '0');
+      }
+    } catch { /* ignore */ }
+  }
+
+  isVoiceEnabled() {
+    return this.#voiceEnabled;
+  }
+
+  toggleVoice() {
+    this.setVoiceEnabled(!this.#voiceEnabled);
+    return this.#voiceEnabled;
+  }
 
   async unlock() {
+    this.loadVoiceMap();
     // close() can resolve before its statechange event reaches the page.
     if (this.#ctx?.state === 'closed') this.#sync();
     if (!this.#ctx) {
@@ -891,6 +1090,7 @@ export class SoundEngine {
 
   setMuted(muted) {
     this.#muted = Boolean(muted);
+    if (this.#muted) this.stopVoice();
     this.#updateVolume();
   }
 
