@@ -284,6 +284,48 @@ const SONGS = {
       'Cmaj9  . . . . . . . .',
     ],
   },
+  battle: {
+    bpm: 164, bars: [
+      'Em7    E4 B4 - G4 A4 - B4 D5',
+      'Cmaj9  E5 - . B4 - G4 E4 G4',
+      'Am7    A4 E5 - C5 - B4 A4 G4',
+      'B7     F#4 - D#4 F#4 B4 - . D#5',
+      'Em7    E5 B4 - G4 A4 - B4 D5',
+      'G6     G5 - F#5 D5 - B4 . D5',
+      'Cmaj9  E5 - D5 B4 C5 - G4 A4',
+      'B7     B4 - - F#4 D#4 . B3 D#4',
+
+      'Cmaj9  G4 - C5 D5 E5 - - G5',
+      'D7     F#5 - A4 - . C5 D5 A4',
+      'Bm7    B4 D5 F#5 - - D5 B4 A4',
+      'Em7    G4 B4 - E5 - - B4 D5',
+      'Am7    C5 - E5 - A5 - G5 E5',
+      'G6     D5 B4 - D5 G5 - F#5 E5',
+      'B7     D#5 - - B4 F#5 - D#5 B4',
+      'B7     A4 F#4 D#4 - . B3 F#4 D#4',
+    ],
+  },
+  festival: {
+    bpm: 128, bars: [
+      'D6     A4 . D5 D5 F#5 - E5 D5',
+      'G6     B4 - G4 . D5 - B4 .',
+      'Em7    G4 B4 E5 . E5 D5 B4 G4',
+      'A7     C#5 - A4 - . A4 B4 C#5',
+      'D6     D5 . F#5 F#5 A5 - F#5 D5',
+      'Bm7    B4 - D5 . F#5 - E5 D5',
+      'Em7    E5 D5 B4 G4 B4 - E5 .',
+      'A7     C#5 - - . A4 . A4 .',
+
+      'G6     B4 - D5 B4 G4 . G4 A4',
+      'D6     F#4 - A4 D5 F#5 - . D5',
+      'B7     D#5 B4 F#4 . B4 D#5 F#5 .',
+      'Em7    G5 - E5 - . B4 E5 G5',
+      'G6     B5 - A5 G5 D5 - B4 .',
+      'A7     C#5 E5 A5 . G5 - E5 C#5',
+      'D6     D5 . A4 F#4 D4 - . F#4',
+      'A7     E4 A4 C#5 E5 A5 . A4 .',
+    ],
+  },
 };
 
 const SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -358,6 +400,8 @@ function createMixer(ctx, volume) {
     piano: wave(1, 0.42, 0.22, 0.092, 0.05, 0.025, 0.018),
     nylon: wave(1, 0.51, 0.075, 0.13, 0.043, 0.018),
     strings: wave(1, 0.39, 0.27, 0.17, 0.105, 0.068, 0.045, 0.03),
+    drive: wave(1, 0.18, 0.61, 0.09, 0.34, 0.05, 0.2, 0.04, 0.09),
+    brass: wave(1, 0.77, 0.56, 0.31, 0.2, 0.13, 0.07, 0.03),
   };
 }
 
@@ -440,6 +484,18 @@ function playBar(track, mixer) {
     const at = time(i) + (i % 2 ? 0.013 : 0.006);
     const length = (time(end) - time(i)) * (id === 'date' ? 0.62 : 0.9);
     const touch = dynamics * (i % 2 ? 0.88 : 1) * (end > i + 1 ? 1 : 0.92);
+    if (id === 'battle') {
+      // A bright double-tracked lead with a short, quieter eighth-note echo.
+      tone(lead, mixer.drive, at, hz, touch * 0.124, length, 0.005, 1.2, 0.085);
+      tone(left, 'triangle', at, hz * 0.996, touch * 0.051, length, 0.01, 1, 0.09);
+      tone(right, mixer.drive, at + step, hz, touch * 0.03, length, 0.012, 0.5, 0.12);
+      continue;
+    }
+    if (id === 'festival') {
+      tone(lead, mixer.brass, at, hz, touch * 0.15, length * 0.79, 0.025, 0.66, 0.105);
+      if (i % 2 === 0) bell(right, at, hz * 2, touch * 0.083, length * 0.53);
+      continue;
+    }
     const piano = ballad || (bridge && id === 'title');
     const box = piano ? 0.025 : id === 'winter' ? 0.137 : 0.093;
     const body = piano ? 0.158 : id === 'winter' ? 0.023 : 0.068;
@@ -473,6 +529,44 @@ function playBar(track, mixer) {
   // chord return to a chord tone instead of building a fifth on its bass.
   const passing = symbol.includes('/') ? chord[1] / 2 : root * (root > 90 ? 0.75 : 1.5);
   switch (id) {
+    case 'battle':
+      // Palm-muted fifths and octave bass, opening up on the offbeats.
+      for (let i = 0; i < 8; i++) {
+        const accent = i === 0 || i === 3 || i === (alternate ? 5 : 6);
+        const gate = step * (accent ? 0.88 : 0.48);
+        bass(i, 0.74, i === 7 ? passing : i === 3 ? root * 2 : root);
+        tone(left, mixer.drive, time(i), root * 2, accent ? 0.084 : 0.05, gate, 0.003, 0.26, 0.052);
+        tone(right, mixer.drive, time(i), root * 3, accent ? 0.067 : 0.033, gate, 0.004, 0.23, 0.06);
+        sweep(right, mixer.noise, time(i), 8700, 5600, i % 2 ? 0.069 : 0.04, 0.056);
+      }
+      for (const i of [0, 3, 4, alternate ? 5.5 : 7]) {
+        tone(bus, 'sine', time(i), 164, 0.154, 0.118, 0.003, 0.071, 0.065, 46);
+      }
+      for (const i of cadence ? [2, 5, 6, 6.5, 7, 7.5] : [2, 6]) {
+        sweep(bus, mixer.noise, time(i), 4200, 870, 0.182, 0.13);
+        tone(bus, 'triangle', time(i), 248, 0.082, 0.092, 0.002, 0.05, 0.05, 131);
+      }
+      if (bar % 4 === 0) sweep(left, mixer.noise, next, 7800, 4100, 0.124, 0.57);
+      break;
+
+    case 'festival':
+      // Tuba on one and three, clipped horn answers and a marching snare.
+      for (const i of [0, 4]) {
+        const hz = i ? passing : root;
+        bass(i, 1.32, hz);
+        tone(bus, mixer.brass, time(i), hz * 2, 0.075, step * 1.18, 0.018, 0.27, 0.08);
+        thump(i, 1.38);
+        for (const voice of chord) {
+          tone(left, mixer.brass, time(i + 2), voice, 0.041, step * 0.71, 0.016, 0.2, 0.07);
+        }
+        brush(i + 2, 1.28);
+        brush(i + 3.5, 0.58, 0.06);
+      }
+      if (alternate) {
+        for (const i of [5.5, 6.5, 7]) brush(i, 0.75, 0.065);
+      }
+      break;
+
     case 'title':
       bass(0, 3.5);
       if (!cadence) bass(4, 1.4, passing, 0.59);
@@ -584,6 +678,42 @@ function playEffect(mixer, id) {
   const { mix, noise } = mixer;
   const start = mix.context.currentTime + 0.005;
   switch (id) {
+    case 'hit':
+      sweep(mix, noise, start, 5700, 380, 0.49, 0.095, 0.001);
+      tone(mix, mixer.drive, start, 361, 0.16, 0.078, 0.001, 0.038, 0.07, 69);
+      tone(mix, 'sine', start + 0.008, 149, 0.27, 0.16, 0.002, 0.082, 0.1, 42);
+      break;
+    case 'special':
+      sweep(mix, noise, start, 390, 7900, 0.26, 0.48, 0.33);
+      ['E4', 'B4', 'E5', 'G5', 'B5', 'E6', 'G6'].forEach((note, i) => {
+        const at = start + 0.056 * i;
+        tone(mix, 'triangle', at, pitch(note), 0.15, 0.11, 0.003, 0.088, 0.21);
+        bell(pan(mix, (i - 3) * 0.2), at, pitch(note), 0.1, 0.32);
+      });
+      for (const note of ['E3', 'B3', 'E4']) {
+        tone(mix, mixer.drive, start + 0.39, pitch(note), 0.118, 0.36, 0.006, 0.55, 0.38);
+      }
+      break;
+    case 'victory':
+      ['D4 A4', 'F#4 D5', 'A4 F#5', 'G4 E5', 'A4 F#5', 'D4 F#4 D5 A5'].forEach((notes, i) => {
+        const at = start + [0, 0.12, 0.24, 0.49, 0.61, 0.76][i];
+        for (const note of notes.split(' ')) {
+          tone(mix, mixer.brass, at, pitch(note), 0.115, i === 5 ? 0.64 : 0.103, 0.012, 0.88, 0.16);
+        }
+        if (i === 5) {
+          sweep(mix, noise, at, 7800, 3200, 0.18, 0.45);
+          bell(mix, at, pitch('D6'), 0.154, 0.74);
+        }
+      });
+      break;
+    case 'whistle':
+      sweep(mix, noise, start, 2100, 4600, 0.115, 0.39);
+      for (let i = 0; i < 10; i++) {
+        const at = start + 0.038 * i;
+        const hz = i % 2 ? 2390 : 2240;
+        tone(mix, 'sine', at, i ? hz : 1580, 0.094, 0.033, 0.006, 0.09, 0.017, i === 9 ? 1820 : hz + 61);
+      }
+      break;
     case 'click':
       tone(mix, 'sine', start, 920, 0.125, 0.034, 0.002, 0.021, 0.045, 685);
       tone(mix, 'triangle', start + 0.009, 465, 0.067, 0.027, 0.002, 0.02, 0.036);

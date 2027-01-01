@@ -1,8 +1,9 @@
-// 《星樱回忆 · 三年之约》 Frontend UI Controller (`js/ui.js`)
+// 《星樱回忆 · 三年之约》 Frontend UI Controller (`js/ui.js`) — V2 Complete Edition (V3-Ready)
 // Pure browser ES Module — zero external dependencies.
 
 import {
   TOTAL_WEEKS,
+  VISIBLE_HEROINES,
   createNewGame,
   getCalendarInfo,
   getAvailableActions,
@@ -11,6 +12,12 @@ import {
   callHeroineForDate,
   startScheduledDate,
   resolveSceneChoice,
+  resolvePostDateWalk,
+  resolveDelinquentBattle,
+  resolveSportsDash,
+  resolveWalkHome,
+  resolveBirthdayGift,
+  resolveIncomingCall,
   resolveGraduation,
   getGalleryStatus,
   unlockGalleryItem,
@@ -23,20 +30,30 @@ import {
 import {
   CHARACTERS,
   DATE_SPOTS,
+  GIFTS,
   OPENING_SCENE,
   MEET_SCENES,
   PHONE_RESPONSES,
   DATE_SCENES,
+  WALK_HOME_SCRIPTS,
+  BIRTHDAY_SCENES,
+  INCOMING_CALLS,
+  POST_DATE_WALK,
+  SIGNATURE_CG_EVENTS,
+  DELINQUENT_BATTLE_SCRIPTS,
+  SPORTS_DASH_SCRIPTS,
   HARUKA_ACTS,
   KENTA_INTEL_LINES,
   ENDINGS,
   GALLERY_META,
+  getDateScene,
 } from './story_data.js';
 
+import { launchDelinquentBattle, launchSportsDash } from './minigames.js';
 import { audio } from './audio.js';
 
 // ============================================================================
-// CANONICAL ASSET MAPS (matching assets/manifest.json & docs/CONTRACTS.md)
+// CANONICAL ASSET MAPS (matching assets/manifest.json & docs/CONTRACTS_V2.md)
 // ============================================================================
 
 const BG_PATHS = {
@@ -50,11 +67,22 @@ const BG_PATHS = {
   bg_seaside_sunset: 'assets/backgrounds/bg_seaside_sunset.webp',
   bg_amusement_park: 'assets/backgrounds/bg_amusement_park.webp',
   bg_shrine_winter: 'assets/backgrounds/bg_shrine_winter.webp',
+  bg_aquarium: 'assets/backgrounds/bg_aquarium.webp',
+  bg_cinema: 'assets/backgrounds/bg_cinema.webp',
+  bg_cafe_street: 'assets/backgrounds/bg_cafe_street.webp',
 };
 
 const CG_PATHS = {
   cg_haruka_hallway: 'assets/cg/cg_haruka_hallway.webp',
   cg_confession_tree: 'assets/cg/cg_confession_tree.webp',
+  cg_shion_confession: 'assets/cg/cg_shion_confession.webp',
+  cg_hina_bento: 'assets/cg/cg_hina_bento.webp',
+  cg_kanade_library: 'assets/cg/cg_kanade_library.webp',
+  cg_reina_sunset: 'assets/cg/cg_reina_sunset.webp',
+  cg_akira_lab: 'assets/cg/cg_akira_lab.webp',
+  cg_yukari_tea: 'assets/cg/cg_yukari_tea.webp',
+  cg_natsuki_pool: 'assets/cg/cg_natsuki_pool.webp',
+  cg_haruka_confession: 'assets/cg/cg_haruka_confession.webp',
 };
 
 const VALID_EXPRS = new Set(['normal', 'happy', 'blush', 'sad']);
@@ -110,9 +138,14 @@ const FALLBACK_COLORS = {
   hina: '#e68a3e',
   kanade: '#5a6cb8',
   reina: '#d49a38',
+  akira: '#3c99a8',
+  yukari: '#8a63b5',
+  natsuki: '#2d8bd6',
   haruka: '#c96f85',
   kenta: '#3b6ea5',
 };
+
+const DECISION_MODALS = new Set(['walkhome', 'birthday', 'postdate-walk']);
 
 // ============================================================================
 // RUNTIME UI STATE
@@ -143,6 +176,7 @@ const uiState = {
   currentStageBg: '',
   currentCharId: null,
   currentExpr: null,
+  currentOutfit: 'school',
   typingTimer: null,
   typingFullText: '',
   typingPos: 0,
@@ -151,21 +185,35 @@ const uiState = {
   fastTimer: null,
   backlog: [],
 
-  // Modals
+  // Modals & V2 interactive flows
   activeModal: null,
   dateModalHeroineId: null,
   dateModalSpotId: null,
+  galleryTab: 'all', // 'all' | 'cg' | 'ending'
   endingData: null,
+
+  pendingWalkHome: null, // { offer, onDone }
+  pendingBirthday: null, // { offer, onDone }
+  pendingPostDateWalk: null, // { heroineId, bg, onDone }
+  incomingCallResolved: false,
+  minigameActive: false,
 
   // Audio unlock
   audioUnlocked: false,
 };
 
 // ============================================================================
-// DOM HELPERS
+// DOM & ASSET HELPERS
 // ============================================================================
 
 const $ = (id) => document.getElementById(id);
+
+function getVisibleHeroineIds() {
+  if (Array.isArray(VISIBLE_HEROINES) && VISIBLE_HEROINES.length > 0) {
+    return VISIBLE_HEROINES;
+  }
+  return Object.keys(CHARACTERS || {}).filter((id) => id !== 'kenta' && !CHARACTERS[id]?.hidden);
+}
 
 function resolveBgPath(bgKey) {
   if (!bgKey) return BG_PATHS.bg_campus_spring;
@@ -183,11 +231,37 @@ function resolveCgPath(cgKey) {
   return '';
 }
 
-function getSpritePath(charId, expr = 'normal') {
+/**
+ * V2 Casual Date Outfit Sprite Resolver:
+ * Whenever outfit === 'casual' and (!expr || expr === 'normal'), uses `${charId}_casual.webp`
+ * (with crisp onerror fallback to `normal` on <img> elements).
+ */
+function getSpriteUrl(charId, expr = 'normal', outfit = 'school') {
   if (!charId) return '';
   if (charId === 'kenta') return 'assets/characters/kenta_normal.webp';
+  if (expr === 'casual') {
+    return `assets/characters/${charId}_casual.webp`;
+  }
+  if (outfit === 'casual' && (!expr || expr === 'normal')) {
+    return `assets/characters/${charId}_casual.webp`;
+  }
   const safeExpr = VALID_EXPRS.has(expr) ? expr : 'normal';
   return `assets/characters/${charId}_${safeExpr}.webp`;
+}
+
+function getSpritePath(charId, expr = 'normal', outfit = 'school') {
+  return getSpriteUrl(charId, expr, outfit);
+}
+
+function setImgWithFallback(imgEl, src, fallbackSrc) {
+  if (!imgEl) return;
+  imgEl.onerror = () => {
+    imgEl.onerror = null;
+    if (fallbackSrc && imgEl.getAttribute('src') !== fallbackSrc) {
+      imgEl.src = fallbackSrc;
+    }
+  };
+  imgEl.src = src;
 }
 
 function getCharColor(charId) {
@@ -208,6 +282,52 @@ function getSpotById(spotId) {
 function getScheduledDate(state) {
   if (!state) return null;
   return state.scheduledDate || state.pendingDate || uiState.bookedDate || null;
+}
+
+function unwrapDateScene(rawScene, heroineId, locationId, tier = null) {
+  if (!rawScene && typeof getDateScene === 'function' && heroineId && locationId) {
+    try {
+      rawScene = getDateScene(heroineId, locationId, tier || 'friendly');
+    } catch {
+      rawScene = null;
+    }
+  }
+  if (!rawScene) return null;
+  if (Array.isArray(rawScene.lines)) return rawScene;
+  const preferred = tier === 'heartbeat' ? rawScene.heartbeat || rawScene.friendly : rawScene.friendly || rawScene.heartbeat;
+  if (preferred && Array.isArray(preferred.lines)) return preferred;
+  return null;
+}
+
+function normalizeSceneWithCasual(scene, forceCasual = false) {
+  if (!scene) return null;
+  if (!forceCasual) return scene;
+  return {
+    ...scene,
+    meta: {
+      ...(scene.meta || {}),
+      outfit: scene.meta?.outfit || 'casual',
+    },
+  };
+}
+
+function normalizeBeats(input, fallbackSpeaker = '', fallbackCharId = null, fallbackExpr = 'normal') {
+  if (!input) return [];
+  if (Array.isArray(input)) {
+    return input
+      .map((item) => {
+        if (typeof item === 'string') {
+          return { speaker: fallbackSpeaker, charId: fallbackCharId, expr: fallbackExpr, text: item };
+        }
+        return item;
+      })
+      .filter(Boolean);
+  }
+  if (typeof input === 'string') {
+    return [{ speaker: fallbackSpeaker, charId: fallbackCharId, expr: fallbackExpr, text: input }];
+  }
+  if (Array.isArray(input.lines)) return input.lines;
+  return [];
 }
 
 function getUnlockedGallerySet() {
@@ -239,6 +359,15 @@ function getUnlockedGallerySet() {
     // ignore storage errors
   }
   return unlocked;
+}
+
+function isGalleryEntryUnlocked(unlockedSet, id) {
+  if (!id) return false;
+  return (
+    unlockedSet.has(id) ||
+    unlockedSet.has(id.replace(/^ending_/, '')) ||
+    (!id.startsWith('ending_') && unlockedSet.has(`ending_${id}`))
+  );
 }
 
 function safeUnlockGallery(id) {
@@ -323,7 +452,7 @@ function playBgm(trackId) {
 }
 
 function syncAudioForScreen() {
-  if (!uiState.audioUnlocked) return;
+  if (!uiState.audioUnlocked || uiState.minigameActive) return;
   if (uiState.screen === 'title' || uiState.screen === 'setup') {
     playBgm('title');
   } else if (uiState.screen === 'hub' && uiState.state) {
@@ -501,6 +630,10 @@ let petalCanvas = null;
 
 function updateParticleAtmosphere() {
   if (!petalCanvas) return;
+  if (uiState.minigameActive) {
+    petalCanvas.setMode('none');
+    return;
+  }
   if (uiState.screen === 'title' || uiState.screen === 'setup' || uiState.screen === 'ending') {
     petalCanvas.setMode('sakura');
     return;
@@ -523,7 +656,7 @@ function updateParticleAtmosphere() {
     if (
       bg.includes('title_tree') ||
       bg.includes('campus_spring') ||
-      cg.includes('confession_tree') ||
+      cg.includes('confession') ||
       uiState.activeScene?.bgm === 'confession'
     ) {
       petalCanvas.setMode('sakura');
@@ -589,15 +722,10 @@ function renderTitleScreen() {
   }
 
   const entries = GALLERY_META || [];
-  const totalGallery = entries.length || 8;
+  const totalGallery = entries.length || 19;
   const unlockedSet = getUnlockedGallerySet();
   const unlockedCount = entries.length
-    ? entries.filter(
-        (e) =>
-          unlockedSet.has(e.id) ||
-          unlockedSet.has(e.id.replace(/^ending_/, '')) ||
-          (!e.id.startsWith('ending_') && unlockedSet.has(`ending_${e.id}`)),
-      ).length
+    ? entries.filter((e) => isGalleryEntryUnlocked(unlockedSet, e.id)).length
     : unlockedSet.size;
   const countEl = $('title-gallery-count');
   if (countEl) countEl.textContent = `${unlockedCount}/${totalGallery}`;
@@ -699,6 +827,31 @@ function crossfadeBackground(prefix, slotKey, currentKey, bgKey) {
   uiState[slotKey] = nextSlot;
 }
 
+function renderIncomingCallBanner(state) {
+  const banner = $('hub-incoming-call-banner');
+  if (!banner) return;
+
+  const incoming = state?.incomingCall;
+  if (!incoming || !incoming.heroineId) {
+    banner.hidden = true;
+    return;
+  }
+
+  const hId = incoming.heroineId;
+  const hName = CHARACTERS?.[hId]?.name || hId;
+  const spotName = getSpotById(incoming.locationId)?.name || '周末约会';
+
+  banner.hidden = false;
+  setImgWithFallback(
+    $('incoming-banner-avatar'),
+    `./${getSpriteUrl(hId, 'happy')}`,
+    `./${getSpriteUrl(hId, 'normal')}`,
+  );
+  $('incoming-banner-avatar').alt = hName;
+  $('incoming-banner-title').textContent = `📞 ${hName} 打来电话邀请你周末出门！`;
+  $('incoming-banner-sub').textContent = `她似乎想邀你一起去「${spotName}」，快点击接听吧！`;
+}
+
 function renderHub() {
   const state = uiState.state;
   if (!state) return;
@@ -731,7 +884,10 @@ function renderHub() {
   }
 
   const displayWeek = Math.min(weekIdx + 1, TOTAL_WEEKS);
-  const pct = typeof cal.progressPct === 'number' ? Math.round(cal.progressPct) : Math.round((displayWeek / TOTAL_WEEKS) * 100);
+  const pct =
+    typeof cal.progressPct === 'number'
+      ? Math.round(cal.progressPct)
+      : Math.round((displayWeek / TOTAL_WEEKS) * 100);
   if ($('hud-week-counter')) $('hud-week-counter').textContent = `Week ${displayWeek} / ${TOTAL_WEEKS}`;
   if ($('hud-progress-pct')) $('hud-progress-pct').textContent = `${pct}%`;
   if ($('hud-progress-fill')) $('hud-progress-fill').style.width = `${Math.max(1, Math.min(100, pct))}%`;
@@ -752,7 +908,7 @@ function renderHub() {
     if (kentaDot) kentaDot.hidden = true;
   }
 
-  // Player Profile & Met Avatars
+  // Player Profile & Met Avatars (supports all 7+ visible heroines cleanly)
   if ($('hub-player-name')) $('hub-player-name').textContent = state.playerName || '林 悠真';
   if ($('hub-player-club')) $('hub-player-club').textContent = CLUB_LABELS[state.club] || state.club || '文学社';
   if ($('hub-player-blood')) $('hub-player-blood').textContent = `${state.bloodType || 'O'}型`;
@@ -767,7 +923,7 @@ function renderHub() {
       btn.className = `met-avatar-chip ${hasBomb ? 'has-bomb' : ''}`;
       btn.title = `${r.name} · ${r.moodText || ''}${hasBomb ? '（💣炸弹预警！）' : ''}`;
       btn.innerHTML = `
-        <img src="./${getSpritePath(r.id, hasBomb ? 'sad' : 'normal')}" alt="${r.name}" />
+        <img src="./${getSpriteUrl(r.id, hasBomb ? 'sad' : 'normal')}" alt="${r.name}" />
         ${hasBomb ? '<span class="met-avatar-bomb-dot">💣</span>' : ''}
       `;
       btn.addEventListener('click', () => {
@@ -777,6 +933,9 @@ function renderHub() {
       metWrap.appendChild(btn);
     });
   }
+
+  // Incoming Heroine Phone Call Banner (V2)
+  renderIncomingCallBanner(state);
 
   // Scheduled Date Reminder & Sunday Date CTA
   const scheduled = getScheduledDate(state);
@@ -950,7 +1109,12 @@ function handleExecuteWeeklyAction(actionId) {
 
   safeSave(uiState.state);
 
-  const afterScenes = () => {
+  const triggered = Array.isArray(res.triggeredScenes) ? res.triggeredScenes.filter(Boolean) : [];
+  const introId = SPORTS_DASH_SCRIPTS?.intro?.id;
+  const alreadyHasSportsIntro = Boolean(introId && triggered.some((s) => s?.id === introId));
+
+  // Sequential V2 Post-Action Pipeline
+  const stepFinishToHub = () => {
     if (res.isGraduation || (uiState.state?.week ?? 0) >= TOTAL_WEEKS) {
       triggerGraduationFlow();
       return;
@@ -965,12 +1129,47 @@ function handleExecuteWeeklyAction(actionId) {
     }
 
     switchScreen('hub');
+
+    if (uiState.state?.incomingCall?.heroineId) {
+      playSfx('phone_ring');
+      const callerName = CHARACTERS?.[uiState.state.incomingCall.heroineId]?.name || '她';
+      showToast(`📞 ${callerName} 打来电话邀请你周末出门！`, 'sakura', 3200);
+    }
   };
 
-  if (Array.isArray(res.triggeredScenes) && res.triggeredScenes.length > 0) {
-    playSceneQueue(res.triggeredScenes, afterScenes);
+  const stepWalkHome = () => {
+    if (res.walkHomeOffer?.heroineId) {
+      switchScreen('hub');
+      openWalkHomeModal(res.walkHomeOffer, stepFinishToHub);
+      return;
+    }
+    stepFinishToHub();
+  };
+
+  const stepBirthday = () => {
+    if (res.birthdayOffer?.heroineId) {
+      switchScreen('hub');
+      openBirthdayModal(res.birthdayOffer, stepWalkHome);
+      return;
+    }
+    stepWalkHome();
+  };
+
+  const stepMiniGame = () => {
+    if (res.pendingMiniGame?.type === 'sports_dash') {
+      runSportsDashFlow(res.pendingMiniGame.year, {
+        playIntro: !alreadyHasSportsIntro,
+        onDone: stepBirthday,
+      });
+      return;
+    }
+    stepBirthday();
+  };
+
+  if (triggered.length > 0) {
+    playSceneQueue(triggered, stepMiniGame);
   } else {
-    afterScenes();
+    stepMiniGame();
   }
 }
 
@@ -979,6 +1178,7 @@ function handleStartBookedDate() {
   ensureAudioUnlocked();
   playSfx('heart_chime');
 
+  const scheduledBefore = getScheduledDate(uiState.state);
   let result = null;
   try {
     result = startScheduledDate(uiState.state);
@@ -986,19 +1186,27 @@ function handleStartBookedDate() {
     result = null;
   }
 
-  if (!result || !result.scene) {
-    const scheduled = getScheduledDate(uiState.state);
-    if (scheduled && scheduled.week && scheduled.week > (uiState.state.week || 0)) {
-      showToast(`约会已定在第 ${scheduled.week + 1} 周周末，请先完成本周日程！`, 'sakura');
+  const heroineId = result?.heroineId || result?.scene?.heroineId || scheduledBefore?.heroineId || null;
+  const locationId = result?.locationId || scheduledBefore?.locationId || null;
+  const mainScene = normalizeSceneWithCasual(unwrapDateScene(result?.scene, heroineId, locationId), true);
+
+  if (!result || !mainScene) {
+    if (scheduledBefore && scheduledBefore.week && scheduledBefore.week > (uiState.state.week || 0)) {
+      showToast(`约会已定在第 ${scheduledBefore.week + 1} 周周末，请先完成本周日程！`, 'sakura');
       return;
     }
     // Fallback if booked date exists in UI state
-    if (scheduled && DATE_SCENES?.[scheduled.heroineId]?.[scheduled.locationId]) {
-      const fallbackScene = DATE_SCENES[scheduled.heroineId][scheduled.locationId];
-      uiState.bookedDate = null;
-      uiState.dateReadyToday = null;
-      playSceneQueue([fallbackScene], () => switchScreen('hub'));
-      return;
+    if (heroineId && locationId) {
+      const hState = uiState.state?.heroines?.[heroineId];
+      const tier = (hState?.affection || 0) >= 55 || (hState?.heartbeat || 0) >= 40 ? 'heartbeat' : 'friendly';
+      const fallbackRaw = DATE_SCENES?.[heroineId]?.[locationId];
+      const fallbackScene = normalizeSceneWithCasual(unwrapDateScene(fallbackRaw, heroineId, locationId, tier), true);
+      if (fallbackScene) {
+        uiState.bookedDate = null;
+        uiState.dateReadyToday = null;
+        playSceneQueue([fallbackScene], () => switchScreen('hub'));
+        return;
+      }
     }
     showToast('当前没有可出发的预约约会，先打电话预约一位女生吧！');
     openDateModal();
@@ -1013,10 +1221,28 @@ function handleStartBookedDate() {
     showToast('✨ 成功赴约，对方心里的阴霾彻底消散了（炸弹已拆除）！', 'sakura', 3400);
   }
 
-  playSceneQueue([result.scene], () => {
+  const finishDateFlow = () => {
     uiState.hubBackdropMode = 'bedroom';
     safeSave(uiState.state);
     switchScreen('hub');
+  };
+
+  playSceneQueue([mainScene], () => {
+    // V2 Post-Date Flow: Delinquent Battle OR Post-Date Walk Home
+    if (result.delinquentEncounter && heroineId) {
+      runDelinquentBattleFlow(heroineId, {
+        playIntro: true,
+        onDone: finishDateFlow,
+      });
+      return;
+    }
+
+    if (result.postDateWalkAvailable && heroineId) {
+      openPostDateWalkModal(heroineId, mainScene.bg || 'bg_seaside_sunset', finishDateFlow);
+      return;
+    }
+
+    finishDateFlow();
   });
 }
 
@@ -1028,6 +1254,7 @@ function triggerGraduationFlow() {
     return;
   }
   safeUnlockGallery(ending.id);
+  if (ending.id && !ending.id.startsWith('ending_')) safeUnlockGallery(`ending_${ending.id}`);
   if (ending.cg && CG_PATHS[ending.cg]) safeUnlockGallery(ending.cg);
 
   if (ending.scene && Array.isArray(ending.scene.lines) && ending.scene.lines.length > 0) {
@@ -1037,6 +1264,185 @@ function triggerGraduationFlow() {
   } else {
     showEndingScreen(ending);
   }
+}
+
+// ============================================================================
+// V2 PLAYABLE MINI-GAME OVERLAY FLOWS (Delinquent Battle & Sports Dash)
+// ============================================================================
+
+function openMiniGameOverlay() {
+  closeModal();
+  clearStageTimers();
+  const overlay = $('minigame-overlay');
+  const mount = $('minigame-mount');
+  if (mount) mount.innerHTML = '';
+  if (overlay) overlay.hidden = false;
+  uiState.minigameActive = true;
+  updateParticleAtmosphere();
+  return mount;
+}
+
+function closeMiniGameOverlay() {
+  const overlay = $('minigame-overlay');
+  const mount = $('minigame-mount');
+  if (mount) mount.innerHTML = '';
+  if (overlay) overlay.hidden = true;
+  uiState.minigameActive = false;
+  updateParticleAtmosphere();
+}
+
+function runDelinquentBattleFlow(heroineId, { playIntro = true, onDone } = {}) {
+  const hId = heroineId || 'shion';
+  const heroine = CHARACTERS?.[hId] || { id: hId, name: hId, themeColor: getCharColor(hId) };
+  const finish = typeof onDone === 'function' ? onDone : () => switchScreen('hub');
+
+  const launchBattleNow = () => {
+    const mount = openMiniGameOverlay();
+    if (!mount) {
+      finish();
+      return;
+    }
+
+    ensureAudioUnlocked();
+    playBgm('battle');
+
+    const st = uiState.state || ensureStateForQA();
+    const spriteUrl = `./${getSpriteUrl(hId, 'normal', 'casual')}`;
+
+    try {
+      launchDelinquentBattle({
+        container: mount,
+        playerName: st.playerName || '林 悠真',
+        stats: st.stats || {},
+        heroine,
+        spriteUrl,
+        audio,
+        onComplete: (battleResult = { won: true, hpRemaining: 60, turns: 3 }) => {
+          closeMiniGameOverlay();
+          let res = null;
+          try {
+            res = resolveDelinquentBattle(uiState.state || st, hId, battleResult);
+          } catch {
+            res = null;
+          }
+          safeSave(uiState.state);
+
+          if (battleResult.won) playSfx('victory');
+          else playSfx('stat_down');
+
+          let aftermathScene = null;
+          if (res?.scene && Array.isArray(res.scene.lines)) {
+            aftermathScene = res.scene;
+          } else if (res && Array.isArray(res.lines)) {
+            aftermathScene = res;
+          } else {
+            const fallbackScript = battleResult.won
+              ? DELINQUENT_BATTLE_SCRIPTS?.win
+              : DELINQUENT_BATTLE_SCRIPTS?.loseInfirmary;
+            aftermathScene = typeof fallbackScript === 'function' ? fallbackScript(hId) : fallbackScript;
+          }
+
+          if (aftermathScene && Array.isArray(aftermathScene.lines)) {
+            const normalized = battleResult.won
+              ? normalizeSceneWithCasual(aftermathScene, true)
+              : aftermathScene;
+            playSceneQueue([normalized], finish);
+          } else {
+            showToast(
+              battleResult.won
+                ? `✨ 成功击退街头混混！${heroine.name} 满眼都是敬佩！`
+                : `🏥 在医务室休养时，${heroine.name} 温柔地照顾了你……`,
+              'sakura',
+              3200,
+            );
+            finish();
+          }
+        },
+      });
+    } catch {
+      closeMiniGameOverlay();
+      finish();
+    }
+  };
+
+  if (playIntro) {
+    const rawIntro = DELINQUENT_BATTLE_SCRIPTS?.intro;
+    const introScene = typeof rawIntro === 'function' ? rawIntro(hId) : rawIntro;
+    if (introScene && Array.isArray(introScene.lines)) {
+      playSceneQueue([normalizeSceneWithCasual(introScene, true)], launchBattleNow);
+      return;
+    }
+  }
+
+  launchBattleNow();
+}
+
+function runSportsDashFlow(year = null, { playIntro = true, onDone } = {}) {
+  const st = uiState.state || ensureStateForQA();
+  const resolvedYear = year || getCalendarInfo(st.week || 0)?.year || 1;
+  const finish = typeof onDone === 'function' ? onDone : () => switchScreen('hub');
+
+  const launchDashNow = () => {
+    const mount = openMiniGameOverlay();
+    if (!mount) {
+      finish();
+      return;
+    }
+
+    ensureAudioUnlocked();
+    playBgm('festival');
+
+    try {
+      launchSportsDash({
+        container: mount,
+        playerName: st.playerName || '林 悠真',
+        stats: st.stats || {},
+        year: resolvedYear,
+        audio,
+        onComplete: (dashResult = { rank: 1, score: 100, finishTime: 11.2 }) => {
+          closeMiniGameOverlay();
+          let res = null;
+          try {
+            res = resolveSportsDash(uiState.state || st, dashResult);
+          } catch {
+            res = null;
+          }
+          safeSave(uiState.state);
+
+          const rank = dashResult?.rank || 2;
+          if (rank === 1) playSfx('victory');
+          else if (rank === 2) playSfx('sakura_chime');
+          else playSfx('stat_up');
+
+          let celebrationScene = null;
+          if (res?.scene && Array.isArray(res.scene.lines)) {
+            celebrationScene = res.scene;
+          } else if (res && Array.isArray(res.lines)) {
+            celebrationScene = res;
+          } else {
+            celebrationScene = SPORTS_DASH_SCRIPTS?.[`rank${rank}`] || SPORTS_DASH_SCRIPTS?.rank2;
+          }
+
+          if (celebrationScene && Array.isArray(celebrationScene.lines)) {
+            playSceneQueue([celebrationScene], finish);
+          } else {
+            showToast(`🏃 体育祭短跑获得第 ${rank} 名！全场掌声雷动！`, 'sakura', 3200);
+            finish();
+          }
+        },
+      });
+    } catch {
+      closeMiniGameOverlay();
+      finish();
+    }
+  };
+
+  if (playIntro && SPORTS_DASH_SCRIPTS?.intro && Array.isArray(SPORTS_DASH_SCRIPTS.intro.lines)) {
+    playSceneQueue([SPORTS_DASH_SCRIPTS.intro], launchDashNow);
+    return;
+  }
+
+  launchDashNow();
 }
 
 // ============================================================================
@@ -1053,6 +1459,12 @@ function clearStageTimers() {
     uiState.fastTimer = null;
   }
   uiState.isTyping = false;
+}
+
+function updateStageOutfitPill(outfit) {
+  const pill = $('stage-outfit-pill');
+  if (!pill) return;
+  pill.hidden = outfit !== 'casual';
 }
 
 function playSceneQueue(scenes, onComplete) {
@@ -1074,6 +1486,7 @@ function startNextSceneInQueue() {
     const done = uiState.onQueueComplete;
     uiState.activeScene = null;
     uiState.onQueueComplete = null;
+    updateStageOutfitPill('school');
     if (typeof done === 'function') done();
     else if (uiState.state) switchScreen('hub');
     else switchScreen('title');
@@ -1087,6 +1500,7 @@ function startNextSceneInQueue() {
   uiState.choiceResolved = false;
   uiState.currentCharId = null;
   uiState.currentExpr = null;
+  uiState.currentOutfit = scene.meta?.outfit || scene.outfit || 'school';
 
   if (scene.cgUnlock) {
     safeUnlockGallery(scene.cgUnlock);
@@ -1094,6 +1508,7 @@ function startNextSceneInQueue() {
 
   const ribbon = $('stage-title-ribbon');
   if (ribbon) ribbon.textContent = formatText(scene.title || '星樱学园 · 回忆片段');
+  updateStageOutfitPill(uiState.currentOutfit);
 
   if (scene.bg) {
     crossfadeBackground('stage', 'stageBgSlot', 'currentStageBg', scene.bg);
@@ -1139,7 +1554,7 @@ function hideStageSprite() {
   uiState.currentExpr = null;
 }
 
-function updateStageSprite(charId, expr = 'normal', cgActive = false) {
+function updateStageSprite(charId, expr = 'normal', cgActive = false, outfit = 'school') {
   const img = $('stage-sprite-img');
   if (!img) return;
 
@@ -1148,18 +1563,25 @@ function updateStageSprite(charId, expr = 'normal', cgActive = false) {
     return;
   }
 
-  const normalizedExpr = charId === 'kenta' ? 'normal' : VALID_EXPRS.has(expr) ? expr : 'normal';
-  const nextSrc = `./${getSpritePath(charId, normalizedExpr)}`;
+  const normalizedExpr =
+    charId === 'kenta'
+      ? 'normal'
+      : expr === 'casual'
+        ? 'casual'
+        : VALID_EXPRS.has(expr)
+          ? expr
+          : 'normal';
+
+  const effectiveOutfit = outfit === 'casual' || normalizedExpr === 'casual' ? 'casual' : 'school';
+  const nextSrc = `./${getSpriteUrl(charId, normalizedExpr, effectiveOutfit)}`;
+  const fallbackSrc = `./${getSpriteUrl(charId, 'normal', 'school')}`;
+
   const isNewChar = uiState.currentCharId !== charId;
-  const isNewExpr = uiState.currentExpr !== normalizedExpr;
+  const isNewExpr = uiState.currentExpr !== normalizedExpr || uiState.currentOutfit !== effectiveOutfit;
 
   img.hidden = false;
   if (img.getAttribute('src') !== nextSrc) {
-    img.onerror = () => {
-      const fallback = `./${getSpritePath(charId, 'normal')}`;
-      if (img.getAttribute('src') !== fallback) img.src = fallback;
-    };
-    img.src = nextSrc;
+    setImgWithFallback(img, nextSrc, fallbackSrc);
   }
 
   if (isNewChar || isNewExpr) {
@@ -1174,6 +1596,7 @@ function updateStageSprite(charId, expr = 'normal', cgActive = false) {
 
   uiState.currentCharId = charId;
   uiState.currentExpr = normalizedExpr;
+  uiState.currentOutfit = effectiveOutfit;
 }
 
 function renderCurrentBeat() {
@@ -1210,13 +1633,23 @@ function renderCurrentBeat() {
     playSfx(beat.sfx);
   }
 
+  const effectiveOutfit =
+    beat.outfit ||
+    (beat.expr === 'casual' ? 'casual' : null) ||
+    uiState.activeScene?.meta?.outfit ||
+    uiState.activeScene?.outfit ||
+    'school';
+  updateStageOutfitPill(effectiveOutfit);
+
   const cgActive = !$('stage-cg-layer')?.hidden;
 
   // Sprite visibility: explicit null hides; undefined keeps current unless CG active
   if (cgActive) {
     hideStageSprite();
   } else if (beat.charId !== undefined) {
-    updateStageSprite(beat.charId, beat.expr || 'normal', false);
+    updateStageSprite(beat.charId, beat.expr || 'normal', false, effectiveOutfit);
+  } else if (uiState.currentCharId && (beat.expr !== undefined || beat.outfit !== undefined)) {
+    updateStageSprite(uiState.currentCharId, beat.expr || uiState.currentExpr || 'normal', false, effectiveOutfit);
   }
 
   updateParticleAtmosphere();
@@ -1291,7 +1724,7 @@ function finishTyping() {
 }
 
 function advanceStage() {
-  if (uiState.screen !== 'stage' || uiState.activeModal) return;
+  if (uiState.screen !== 'stage' || uiState.activeModal || uiState.minigameActive) return;
   if (!$('stage-choices')?.hidden) return;
 
   ensureAudioUnlocked();
@@ -1394,7 +1827,12 @@ function showStageDeltaToast(deltas) {
   const flat = {};
   const coreKeys = ['affection', 'heartbeat', 'stress'];
   coreKeys.forEach((k) => {
-    const val = typeof deltas[k] === 'number' ? deltas[k] : typeof deltas[`${k}Delta`] === 'number' ? deltas[`${k}Delta`] : 0;
+    const val =
+      typeof deltas[k] === 'number'
+        ? deltas[k]
+        : typeof deltas[`${k}Delta`] === 'number'
+          ? deltas[`${k}Delta`]
+          : 0;
     if (val) flat[k] = val;
   });
   if (deltas.statDelta && typeof deltas.statDelta === 'object') {
@@ -1436,14 +1874,15 @@ function updateFastButton() {
 // ============================================================================
 
 function showEndingScreen(ending) {
-  const endObj = ending || ENDINGS?.solo || {
-    id: 'solo',
-    title: '微风中的毕业礼',
-    subtitle: '新的旅程即将启程',
-    heroineId: null,
-    cg: 'bg_title_tree',
-    epilogue: '三年的校园时光如樱花般掠过，这段青春记忆将永远珍藏在心底。',
-  };
+  const endObj = ending ||
+    ENDINGS?.solo || {
+      id: 'solo',
+      title: '微风中的毕业礼',
+      subtitle: '新的旅程即将启程',
+      heroineId: null,
+      cg: 'bg_title_tree',
+      epilogue: '三年的校园时光如樱花般掠过，这段青春记忆将永远珍藏在心底。',
+    };
 
   uiState.endingData = endObj;
   safeUnlockGallery(endObj.id);
@@ -1471,7 +1910,11 @@ function showEndingScreen(ending) {
   const charData = endObj.heroineId ? CHARACTERS?.[endObj.heroineId] : null;
   if (heroineRow && charData) {
     heroineRow.hidden = false;
-    $('ending-heroine-avatar').src = `./${getSpritePath(endObj.heroineId, 'blush')}`;
+    setImgWithFallback(
+      $('ending-heroine-avatar'),
+      `./${getSpriteUrl(endObj.heroineId, 'blush')}`,
+      `./${getSpriteUrl(endObj.heroineId, 'normal')}`,
+    );
     $('ending-heroine-avatar').alt = charData.name;
     $('ending-heroine-name').textContent = `${charData.name} · ${charData.title || ''}`;
     $('ending-heroine-tagline').textContent = charData.tagline || '';
@@ -1499,10 +1942,21 @@ function showEndingScreen(ending) {
 }
 
 // ============================================================================
-// MODALS: KENTA INTEL, DATE BOOKING, GALLERY, SAVE/IMPORT, BACKLOG, LIGHTBOX
+// MODALS: KENTA, DATE BOOKING, GALLERY, SAVE, BACKLOG, LIGHTBOX + V2 MODALS
 // ============================================================================
 
-const MODAL_IDS = ['kenta', 'date', 'gallery', 'save', 'backlog', 'lightbox'];
+const MODAL_IDS = [
+  'kenta',
+  'date',
+  'gallery',
+  'save',
+  'backlog',
+  'lightbox',
+  'incoming-call',
+  'walkhome',
+  'birthday',
+  'postdate-walk',
+];
 
 function openModal(modalId) {
   const backdrop = $('modal-backdrop');
@@ -1533,7 +1987,8 @@ function openKentaModal() {
   const data = safeCallKenta(uiState.state);
   const reports = Array.isArray(data.reports) ? data.reports : [];
   const metReports = reports.filter((r) => r.met);
-  const unmetCount = reports.filter((r) => !r.met).length;
+  const visibleIds = getVisibleHeroineIds();
+  const unmetCount = Math.max(0, reports.length ? reports.filter((r) => !r.met).length : visibleIds.length - metReports.length);
 
   // Intro line
   const introLine =
@@ -1555,9 +2010,15 @@ function openKentaModal() {
         const expr = hasBomb ? 'sad' : r.affection >= 65 ? 'happy' : 'normal';
         const affPct = Math.max(0, Math.min(100, Math.round(r.affection ?? 0)));
         const hbPct = Math.max(0, Math.min(100, Math.round(r.heartbeat ?? 0)));
-        const favNames = (r.favLocations || CHARACTERS?.[r.id]?.favLocations || []).map(
+        const charInfo = CHARACTERS?.[r.id] || {};
+        const favNames = (r.favLocations || charInfo.favLocations || []).map(
           (locId) => getSpotById(locId)?.name || locId,
         );
+        const bday = charInfo.birthdayWeek;
+        const bdayBadge =
+          bday && bday.month
+            ? `<span class="intel-bday-chip">🎂 ${bday.month}月第${bday.weekOfMonth || 1}周</span>`
+            : '';
         const moodText =
           r.moodText ||
           (typeof KENTA_INTEL_LINES?.moodLabel === 'function'
@@ -1567,11 +2028,14 @@ function openKentaModal() {
         const card = document.createElement('div');
         card.className = `intel-card ${hasBomb ? 'has-bomb' : ''}`;
         card.innerHTML = `
-          <img class="intel-avatar" src="./${getSpritePath(r.id, expr)}" alt="${r.name}" />
+          <img class="intel-avatar" src="./${getSpriteUrl(r.id, expr)}" alt="${r.name}" />
           <div class="intel-info">
             <div class="intel-top">
               <span class="intel-name" style="color:${getCharColor(r.id)};">${r.name}</span>
-              <span class="intel-mood-badge">${moodText}</span>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                ${bdayBadge}
+                <span class="intel-mood-badge">${moodText}</span>
+              </div>
             </div>
             <div class="intel-meters">
               <div class="intel-meter">
@@ -1612,7 +2076,7 @@ function openKentaModal() {
   if (unmetNote) {
     if (unmetCount > 0) {
       unmetNote.hidden = false;
-      unmetNote.textContent = `校园里还有 ${unmetCount} 位尚未结识的女生，尝试不同学科或社团活动吧！`;
+      unmetNote.textContent = `校园里还有 ${unmetCount} 位尚未结识的女生，多尝试理科、艺术、运动或社团活动去邂逅她们吧！`;
     } else {
       unmetNote.hidden = true;
     }
@@ -1676,7 +2140,7 @@ function renderDateModalSelections(metHeroines) {
     btn.type = 'button';
     btn.className = `date-heroine-btn ${h.id === uiState.dateModalHeroineId ? 'active' : ''}`;
     btn.innerHTML = `
-      <img src="./${getSpritePath(h.id, hasBomb ? 'sad' : 'normal')}" alt="${h.name}" />
+      <img src="./${getSpriteUrl(h.id, hasBomb ? 'sad' : 'normal')}" alt="${h.name}" />
       <div class="date-heroine-meta">
         <strong>${h.name} ${hasBomb ? '💣' : ''}</strong>
         <small>${h.moodText || '好感 ' + Math.round(h.affection || 0)}</small>
@@ -1727,8 +2191,12 @@ function handleConfirmDateCall() {
     Array.isArray(res?.lines) && res.lines.length > 0
       ? res.lines
       : res?.accepted
-        ? PHONE_RESPONSES?.[hId]?.accept || [{ speaker: CHARACTERS?.[hId]?.name || hId, expr: 'happy', text: '好呀，那我们周末见！' }]
-        : PHONE_RESPONSES?.[hId]?.decline || [{ speaker: CHARACTERS?.[hId]?.name || hId, expr: 'normal', text: '抱歉，这周我有点事……下次再约吧。' }];
+        ? PHONE_RESPONSES?.[hId]?.accept || [
+            { speaker: CHARACTERS?.[hId]?.name || hId, expr: 'happy', text: '好呀，那我们周末见！' },
+          ]
+        : PHONE_RESPONSES?.[hId]?.decline || [
+            { speaker: CHARACTERS?.[hId]?.name || hId, expr: 'normal', text: '抱歉，这周我有点事……下次再约吧。' },
+          ];
 
   const firstExpr = lines[0]?.expr || (res?.accepted ? 'happy' : 'normal');
   const hName = CHARACTERS?.[hId]?.name || hId;
@@ -1748,20 +2216,566 @@ function handleConfirmDateCall() {
   $('btn-date-confirm').hidden = true;
   $('btn-date-done').hidden = false;
 
-  $('date-reply-avatar').src = `./${getSpritePath(hId, firstExpr)}`;
+  setImgWithFallback(
+    $('date-reply-avatar'),
+    `./${getSpriteUrl(hId, firstExpr)}`,
+    `./${getSpriteUrl(hId, 'normal')}`,
+  );
   $('date-reply-avatar').alt = hName;
   $('date-reply-speaker').textContent = hName;
   const badge = $('date-reply-badge');
   badge.textContent = res?.accepted ? `✓ 约会预约成功 · ${spotName}` : '△ 此次婉拒';
   badge.className = `reply-status-badge ${res?.accepted ? 'accepted' : 'declined'}`;
 
-  $('date-reply-lines').innerHTML = lines
-    .map((beat) => `<p>${formatText(beat.text || '')}</p>`)
-    .join('');
+  $('date-reply-lines').innerHTML = lines.map((beat) => `<p>${formatText(beat.text || '')}</p>`).join('');
 
   if (uiState.screen === 'hub') {
     renderHub();
   }
+}
+
+// ============================================================================
+// V2 MODAL 7: INCOMING HEROINE PHONE CALL MODAL
+// ============================================================================
+
+function openIncomingCallModal() {
+  const incoming = uiState.state?.incomingCall;
+  if (!incoming || !incoming.heroineId) return;
+
+  ensureAudioUnlocked();
+  playSfx('phone_ring');
+
+  uiState.incomingCallResolved = false;
+
+  const hId = incoming.heroineId;
+  const locId = incoming.locationId || DATE_SPOTS?.[0]?.id || 'park';
+  const hName = CHARACTERS?.[hId]?.name || hId;
+  const spot = getSpotById(locId);
+  const spotName = spot?.name || locId;
+
+  const introBeats = normalizeBeats(
+    incoming.introLines?.length ? incoming.introLines : INCOMING_CALLS?.[hId]?.intro,
+    hName,
+    hId,
+    'blush',
+  );
+  const linesToShow =
+    introBeats.length > 0
+      ? introBeats
+      : [{ speaker: hName, expr: 'blush', text: `喂，{player}？这周末有空吗……我想约你一起去${spotName}。` }];
+
+  $('incoming-modal-title').textContent = `📞 正在接听来电…… · ${hName}`;
+  setImgWithFallback(
+    $('incoming-modal-avatar'),
+    `./${getSpriteUrl(hId, linesToShow[0]?.expr || 'blush')}`,
+    `./${getSpriteUrl(hId, 'normal')}`,
+  );
+  $('incoming-modal-avatar').alt = hName;
+  $('incoming-modal-speaker').textContent = hName;
+
+  const badge = $('incoming-modal-spot-badge');
+  badge.textContent = `💌 邀约地点 · ${spotName}`;
+  badge.className = 'reply-status-badge accepted';
+
+  $('incoming-modal-lines').innerHTML = linesToShow
+    .map((beat) => `<p>${formatText(beat.text || '')}</p>`)
+    .join('');
+
+  const preview = $('incoming-spot-preview');
+  if (preview && spot) {
+    preview.hidden = false;
+    $('incoming-spot-thumb').style.backgroundImage = `url('./${resolveBgPath(spot.bg)}')`;
+    $('incoming-spot-name').textContent = spot.name;
+    $('incoming-spot-desc').textContent = spot.desc || '';
+  } else if (preview) {
+    preview.hidden = true;
+  }
+
+  $('btn-incoming-decline').hidden = false;
+  $('btn-incoming-accept').hidden = false;
+  $('btn-incoming-done').hidden = true;
+
+  openModal('incoming-call');
+}
+
+function handleResolveIncomingCall(accept) {
+  const incoming = uiState.state?.incomingCall;
+  if (!incoming || !incoming.heroineId || uiState.incomingCallResolved) return;
+
+  ensureAudioUnlocked();
+  uiState.incomingCallResolved = true;
+
+  const hId = incoming.heroineId;
+  const locId = incoming.locationId || DATE_SPOTS?.[0]?.id || 'park';
+  const hName = CHARACTERS?.[hId]?.name || hId;
+  const spotName = getSpotById(locId)?.name || locId;
+
+  let res = null;
+  try {
+    res = resolveIncomingCall(uiState.state, accept);
+  } catch {
+    res = null;
+  }
+
+  // Ensure incomingCall is cleared even if engine returns a new object or mutates
+  if (uiState.state?.incomingCall) {
+    uiState.state.incomingCall = null;
+  }
+
+  if (accept) {
+    playSfx('heart_chime');
+    const scheduled = getScheduledDate(uiState.state) || {
+      heroineId: hId,
+      locationId: locId,
+      week: uiState.state.week || 0,
+    };
+    uiState.bookedDate = scheduled;
+  } else {
+    playSfx('stat_down');
+  }
+  safeSave(uiState.state);
+
+  const rawReply =
+    Array.isArray(res) && res.length > 0
+      ? res
+      : Array.isArray(res?.lines) && res.lines.length > 0
+        ? res.lines
+        : accept
+          ? INCOMING_CALLS?.[hId]?.acceptReply
+          : INCOMING_CALLS?.[hId]?.declineReply;
+
+  const replyBeats = normalizeBeats(rawReply, hName, hId, accept ? 'happy' : 'sad');
+  const displayBeats =
+    replyBeats.length > 0
+      ? replyBeats
+      : [
+          {
+            speaker: hName,
+            expr: accept ? 'happy' : 'sad',
+            text: accept
+              ? `太好了！那我们这周末在${spotName}不见不散哦！`
+              : '这样啊……没关系，下次有空再一起出门吧。',
+          },
+        ];
+
+  const expr = displayBeats[0]?.expr || (accept ? 'happy' : 'sad');
+  setImgWithFallback(
+    $('incoming-modal-avatar'),
+    `./${getSpriteUrl(hId, expr)}`,
+    `./${getSpriteUrl(hId, 'normal')}`,
+  );
+
+  const badge = $('incoming-modal-spot-badge');
+  badge.textContent = accept ? `✓ 约会已定下 · ${spotName}` : '△ 已婉言谢绝';
+  badge.className = `reply-status-badge ${accept ? 'accepted' : 'declined'}`;
+
+  $('incoming-modal-lines').innerHTML = displayBeats
+    .map((beat) => `<p>${formatText(beat.text || '')}</p>`)
+    .join('');
+
+  $('btn-incoming-decline').hidden = true;
+  $('btn-incoming-accept').hidden = true;
+  $('btn-incoming-done').hidden = false;
+
+  if (uiState.screen === 'hub') {
+    renderHub();
+  }
+}
+
+// ============================================================================
+// V2 MODAL 8: AFTER-SCHOOL WALK-HOME MODAL
+// ============================================================================
+
+function openWalkHomeModal(offer, onDone) {
+  if (!offer || !offer.heroineId) {
+    if (typeof onDone === 'function') onDone();
+    return;
+  }
+
+  const hId = offer.heroineId;
+  const charInfo = CHARACTERS?.[hId] || { name: hId, title: '星樱学园' };
+  const hName = charInfo.name || hId;
+
+  const inviteBeats = normalizeBeats(
+    offer.inviteLines?.length ? offer.inviteLines : WALK_HOME_SCRIPTS?.[hId]?.invite,
+    hName,
+    hId,
+    'normal',
+  );
+  const linesToShow =
+    inviteBeats.length > 0
+      ? inviteBeats
+      : [{ speaker: hName, expr: 'normal', text: `呀，{player}！你也刚准备回家吗？夕阳把校门染得好漂亮呢。` }];
+
+  uiState.pendingWalkHome = { offer, onDone };
+
+  $('walkhome-modal-title').textContent = `夕阳下的校门 · 与 ${hName} 偶遇`;
+  setImgWithFallback(
+    $('walkhome-portrait'),
+    `./${getSpriteUrl(hId, linesToShow[0]?.expr || 'normal')}`,
+    `./${getSpriteUrl(hId, 'normal')}`,
+  );
+  $('walkhome-portrait').alt = hName;
+  $('walkhome-heroine-name').textContent = hName;
+  $('walkhome-heroine-name').style.color = getCharColor(hId);
+  $('walkhome-heroine-title').textContent = charInfo.title || '同校同学';
+
+  $('walkhome-lines').innerHTML = linesToShow
+    .map((beat) => `<p>${formatText(beat.text || '')}</p>`)
+    .join('');
+
+  playSfx('sakura_chime');
+  openModal('walkhome');
+}
+
+function handleResolveWalkHome(invite) {
+  const pending = uiState.pendingWalkHome;
+  if (!pending) return;
+  uiState.pendingWalkHome = null;
+
+  const { offer, onDone } = pending;
+  const hId = offer.heroineId;
+  const hName = CHARACTERS?.[hId]?.name || hId;
+  const finish = typeof onDone === 'function' ? onDone : () => switchScreen('hub');
+
+  ensureAudioUnlocked();
+  closeModal();
+
+  let res = null;
+  try {
+    res = resolveWalkHome(uiState.state, hId, invite);
+  } catch {
+    res = null;
+  }
+  safeSave(uiState.state);
+
+  const accepted = res?.accepted ?? invite;
+  if (invite && accepted) playSfx('heart_chime');
+  else if (invite) playSfx('stat_down');
+  else playSfx('page');
+
+  const rawLines =
+    Array.isArray(res?.lines) && res.lines.length > 0
+      ? res.lines
+      : Array.isArray(res) && res.length > 0
+        ? res
+        : invite
+          ? WALK_HOME_SCRIPTS?.[hId]?.accept || WALK_HOME_SCRIPTS?.[hId]?.shyAccept
+          : WALK_HOME_SCRIPTS?.[hId]?.decline;
+
+  const beats = normalizeBeats(rawLines, hName, hId, accepted ? 'blush' : 'normal');
+  const displayBeats =
+    beats.length > 0
+      ? beats
+      : [
+          {
+            speaker: hName,
+            charId: hId,
+            expr: invite && accepted ? 'happy' : 'normal',
+            text:
+              invite && accepted
+                ? '好呀！一起走回去吧，一路上正好聊聊今天社团的趣事。'
+                : '嗯，那明天学校见！路上小心哦。',
+          },
+        ];
+
+  const cal = getCalendarInfo(uiState.state?.week || 0);
+  const walkScene = {
+    id: `walkhome_${hId}_${Date.now()}`,
+    title: `放学后的回家路 · ${hName}`,
+    bg: cal?.seasonBg || 'bg_campus_autumn',
+    bgm: cal?.bgm || 'spring',
+    lines: displayBeats.map((b) => ({
+      ...b,
+      charId: b.charId !== undefined ? b.charId : hId,
+      speaker: b.speaker || hName,
+    })),
+  };
+
+  playSceneQueue([walkScene], finish);
+  if (res?.deltas) {
+    setTimeout(() => showStageDeltaToast(res.deltas), 220);
+  }
+}
+
+// ============================================================================
+// V2 MODAL 9: HEROINE BIRTHDAY GIFT PICKER MODAL
+// ============================================================================
+
+function getCuratedBirthdayChoices(heroineId, providedChoices) {
+  const catalog = Array.isArray(GIFTS) ? GIFTS : [];
+  const resolveGift = (g) => {
+    if (g && typeof g === 'object' && g.id) return g;
+    if (typeof g === 'string') return catalog.find((item) => item.id === g) || null;
+    return null;
+  };
+
+  if (Array.isArray(providedChoices) && providedChoices.length > 0) {
+    const resolved = providedChoices.map(resolveGift).filter(Boolean);
+    if (resolved.length > 0) return resolved.slice(0, 3);
+  }
+
+  // Fallback curated 3 gifts from GIFTS & CHARACTERS[heroineId]
+  const charInfo = CHARACTERS?.[heroineId] || {};
+  const favIds = new Set(charInfo.favGifts || []);
+  const dislikeIds = new Set(charInfo.dislikedGifts || []);
+  const fav = catalog.find((g) => favIds.has(g.id)) || catalog[0];
+  const dislike = catalog.find((g) => dislikeIds.has(g.id) && g.id !== fav?.id) || catalog[1];
+  const neutral =
+    catalog.find((g) => !favIds.has(g.id) && !dislikeIds.has(g.id) && g.id !== fav?.id && g.id !== dislike?.id) ||
+    catalog[2];
+
+  const picked = [fav, neutral, dislike].filter(Boolean);
+  if (picked.length > 0) return picked;
+
+  return [
+    { id: 'sakura_ribbon', name: '樱花发带', icon: '🎀', category: '饰品', desc: '精致柔软的淡粉色丝绸发带。' },
+    { id: 'music_box', name: '星光八音盒', icon: '🎵', category: '纪念品', desc: '拧动发条就会响起温柔旋律。' },
+    { id: 'macaron_box', name: '海岸马卡龙礼盒', icon: '🧁', category: '甜点', desc: '商业街人气甜品店的限定礼盒。' },
+  ];
+}
+
+function openBirthdayModal(offer, onDone) {
+  if (!offer || !offer.heroineId) {
+    if (typeof onDone === 'function') onDone();
+    return;
+  }
+
+  const hId = offer.heroineId;
+  const charInfo = CHARACTERS?.[hId] || { name: hId };
+  const hName = charInfo.name || hId;
+  const choices = getCuratedBirthdayChoices(hId, offer.choices);
+
+  uiState.pendingBirthday = { offer: { ...offer, choices }, onDone };
+
+  $('birthday-modal-title').textContent = `🎂 ${hName} 的生日惊喜`;
+  setImgWithFallback(
+    $('birthday-avatar'),
+    `./${getSpriteUrl(hId, 'happy')}`,
+    `./${getSpriteUrl(hId, 'normal')}`,
+  );
+  $('birthday-avatar').alt = hName;
+  $('birthday-heroine-name').textContent = `${hName} · 生日快乐！`;
+
+  const rawIntro = BIRTHDAY_SCENES?.[hId]?.intro;
+  const introBeats = normalizeBeats(rawIntro, hName, hId, 'happy');
+  $('birthday-intro-text').textContent =
+    introBeats.length > 0
+      ? formatText(introBeats[0].text)
+      : `今天是 ${hName} 的生日！从下面 3 份精选礼物中挑选最合她心意的一份吧～`;
+
+  const grid = $('birthday-gift-grid');
+  if (grid) {
+    grid.innerHTML = '';
+    choices.forEach((gift) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'gift-card';
+      card.dataset.giftId = gift.id;
+      card.innerHTML = `
+        <span class="gift-icon">${gift.icon || '🎁'}</span>
+        <strong class="gift-name">${gift.name || gift.id}</strong>
+        ${gift.category ? `<span class="gift-category">${gift.category}</span>` : ''}
+        <p class="gift-desc">${gift.desc || ''}</p>
+        <span class="gift-pick-cta">🎁 送出这份礼物</span>
+      `;
+      card.addEventListener('click', () => handleSelectBirthdayGift(gift));
+      grid.appendChild(card);
+    });
+  }
+
+  playSfx('sakura_chime');
+  openModal('birthday');
+}
+
+function handleSelectBirthdayGift(gift) {
+  const pending = uiState.pendingBirthday;
+  if (!pending) return;
+  uiState.pendingBirthday = null;
+
+  const { offer, onDone } = pending;
+  const hId = offer.heroineId;
+  const hName = CHARACTERS?.[hId]?.name || hId;
+  const finish = typeof onDone === 'function' ? onDone : () => switchScreen('hub');
+
+  ensureAudioUnlocked();
+  closeModal();
+
+  let res = null;
+  try {
+    res = resolveBirthdayGift(uiState.state, hId, gift.id);
+  } catch {
+    res = null;
+  }
+  safeSave(uiState.state);
+
+  const tier = res?.tier || 'ok';
+  if (tier === 'great') playSfx('sakura_chime');
+  else if (tier === 'awkward') playSfx('stat_down');
+  else playSfx('heart_chime');
+
+  let reactionScene = null;
+  if (res?.scene && Array.isArray(res.scene.lines)) {
+    reactionScene = res.scene;
+  } else {
+    const rawLines =
+      Array.isArray(res?.lines) && res.lines.length > 0
+        ? res.lines
+        : BIRTHDAY_SCENES?.[hId]?.[tier];
+    const beats = normalizeBeats(rawLines, hName, hId, tier === 'great' ? 'blush' : tier === 'awkward' ? 'sad' : 'happy');
+    const displayBeats =
+      beats.length > 0
+        ? beats
+        : [
+            {
+              speaker: hName,
+              charId: hId,
+              expr: tier === 'great' ? 'blush' : tier === 'awkward' ? 'sad' : 'happy',
+              text:
+                tier === 'great'
+                  ? `哇……「${gift.name}」！你怎么知道我一直想要这个？谢谢你，{player}！`
+                  : tier === 'awkward'
+                    ? `啊……「${gift.name}」吗？嗯，谢谢你的心意……`
+                    : `谢谢你送的「${gift.name}」，这份生日礼物我很开心！`,
+            },
+          ];
+
+    const cal = getCalendarInfo(uiState.state?.week || 0);
+    reactionScene = {
+      id: `birthday_${hId}_${Date.now()}`,
+      title: `🎂 ${hName} 的生日 · ${gift.name}`,
+      bg: cal?.seasonBg || 'bg_campus_spring',
+      bgm: 'date',
+      lines: displayBeats.map((b) => ({
+        ...b,
+        charId: b.charId !== undefined ? b.charId : hId,
+        speaker: b.speaker || hName,
+      })),
+    };
+  }
+
+  playSceneQueue([reactionScene], finish);
+  if (res?.deltas) {
+    setTimeout(() => showStageDeltaToast(res.deltas), 220);
+  }
+}
+
+// ============================================================================
+// V2 MODAL 10: POST-DATE WALK-HOME CHOICE MODAL
+// ============================================================================
+
+function openPostDateWalkModal(heroineId, bgKey, onDone) {
+  const hId = heroineId || 'shion';
+  const charInfo = CHARACTERS?.[hId] || { name: hId };
+  const hName = charInfo.name || hId;
+
+  uiState.pendingPostDateWalk = { heroineId: hId, bg: bgKey || 'bg_seaside_sunset', onDone };
+
+  $('postdate-modal-title').textContent = `夕阳西下 · 要送 ${hName} 回家吗？`;
+  setImgWithFallback(
+    $('postdate-portrait'),
+    `./${getSpriteUrl(hId, 'normal', 'casual')}`,
+    `./${getSpriteUrl(hId, 'normal', 'school')}`,
+  );
+  $('postdate-portrait').alt = hName;
+  $('postdate-heroine-name').textContent = hName;
+  $('postdate-heroine-name').style.color = getCharColor(hId);
+
+  const rawPrompt = POST_DATE_WALK?.[hId]?.prompt;
+  const promptText =
+    typeof rawPrompt === 'string'
+      ? rawPrompt
+      : Array.isArray(rawPrompt) && rawPrompt[0]?.text
+        ? rawPrompt[0].text
+        : `愉快的约会渐渐迎来暮色，微风吹拂着 ${hName} 的发梢……要不要趁着晚霞送她回家呢？`;
+  $('postdate-prompt-text').textContent = formatText(promptText);
+
+  openModal('postdate-walk');
+}
+
+function handleResolvePostDateWalk(accept) {
+  const pending = uiState.pendingPostDateWalk;
+  if (!pending) return;
+  uiState.pendingPostDateWalk = null;
+
+  const { heroineId: hId, bg, onDone } = pending;
+  const hName = CHARACTERS?.[hId]?.name || hId;
+  const finish = typeof onDone === 'function' ? onDone : () => switchScreen('hub');
+
+  ensureAudioUnlocked();
+  closeModal();
+
+  let res = null;
+  try {
+    res = resolvePostDateWalk(uiState.state, hId, accept);
+  } catch {
+    res = null;
+  }
+  safeSave(uiState.state);
+
+  if (accept) playSfx('heart_chime');
+  else playSfx('page');
+
+  const rawLines =
+    Array.isArray(res) && res.length > 0
+      ? res
+      : Array.isArray(res?.lines) && res.lines.length > 0
+        ? res.lines
+        : accept
+          ? POST_DATE_WALK?.[hId]?.yesLines
+          : POST_DATE_WALK?.[hId]?.noLines;
+
+  const beats = normalizeBeats(rawLines, hName, hId, accept ? 'blush' : 'normal');
+  const displayBeats =
+    beats.length > 0
+      ? beats
+      : [
+          {
+            speaker: hName,
+            charId: hId,
+            expr: accept ? 'blush' : 'normal',
+            text: accept
+              ? '谢谢你一直送到家门口……今天真的度过了特别开心的一天，下次再一起出门吧！'
+              : '那就在车站挥手道别吧！今天非常开心，回家的路上小心哦。',
+          },
+        ];
+
+  const postScene = {
+    id: `postdate_walk_${hId}_${Date.now()}`,
+    title: accept ? `暮色归途 · 送 ${hName} 回家` : `车站道别 · ${hName}`,
+    bg: bg || 'bg_seaside_sunset',
+    bgm: 'date',
+    meta: { outfit: 'casual' },
+    lines: displayBeats.map((b) => ({
+      ...b,
+      charId: b.charId !== undefined ? b.charId : hId,
+      speaker: b.speaker || hName,
+    })),
+  };
+
+  playSceneQueue([postScene], finish);
+  const deltas = res?.deltas || (accept ? { affection: 5, heartbeat: 8 } : null);
+  if (deltas) {
+    setTimeout(() => showStageDeltaToast(deltas), 220);
+  }
+}
+
+// ============================================================================
+// EXPANDED 19-ITEM GALLERY MODAL WITH CATEGORY TABS
+// ============================================================================
+
+function setGalleryTab(tab) {
+  uiState.galleryTab = tab || 'all';
+  document.querySelectorAll('[data-gallery-tab]').forEach((btn) => {
+    const active = btn.dataset.galleryTab === uiState.galleryTab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+
+  const cgSection = $('gallery-section-cg');
+  const endSection = $('gallery-section-ending');
+  if (cgSection) cgSection.hidden = uiState.galleryTab === 'ending';
+  if (endSection) endSection.hidden = uiState.galleryTab === 'cg';
 }
 
 function openGalleryModal() {
@@ -1773,20 +2787,24 @@ function openGalleryModal() {
   const cgItems = entries.filter((e) => e.type === 'cg');
   const endingItems = entries.filter((e) => e.type === 'ending');
 
-  const isEntryUnlocked = (id) =>
-    unlocked.has(id) ||
-    unlocked.has(id.replace(/^ending_/, '')) ||
-    (!id.startsWith('ending_') && unlocked.has(`ending_${id}`));
+  const unlockedCount = entries.filter((e) => isGalleryEntryUnlocked(unlocked, e.id)).length;
+  const cgUnlocked = cgItems.filter((e) => isGalleryEntryUnlocked(unlocked, e.id)).length;
+  const endUnlocked = endingItems.filter((e) => isGalleryEntryUnlocked(unlocked, e.id)).length;
 
-  const unlockedCount = entries.filter((e) => isEntryUnlocked(e.id)).length;
   if ($('gallery-progress-sub')) {
     $('gallery-progress-sub').textContent = `已解锁 ${unlockedCount} / ${entries.length} 项珍贵回忆`;
   }
+  if ($('tab-gallery-all')) $('tab-gallery-all').textContent = `全部 (${unlockedCount}/${entries.length})`;
+  if ($('tab-gallery-cg')) $('tab-gallery-cg').textContent = `专属 CG (${cgUnlocked}/${cgItems.length})`;
+  if ($('tab-gallery-ending')) $('tab-gallery-ending').textContent = `结局纪念 (${endUnlocked}/${endingItems.length})`;
+  if ($('gallery-cg-heading')) $('gallery-cg-heading').textContent = `事件插画 CG（共 ${cgItems.length} 张）`;
+  if ($('gallery-ending-heading')) $('gallery-ending-heading').textContent = `毕业结局图鉴（共 ${endingItems.length} 种）`;
 
   const renderCard = (item) => {
-    const isUnlocked = isEntryUnlocked(item.id);
+    const isUnlocked = isGalleryEntryUnlocked(unlocked, item.id);
     const isHarukaEnding = item.id === 'haruka' || item.id === 'ending_haruka';
-    const isHarukaSecret = isHarukaEnding || item.id === 'cg_haruka_hallway';
+    const isHarukaCG = item.id === 'cg_haruka_hallway' || item.id === 'cg_haruka_confession';
+    const isHarukaSecret = isHarukaEnding || isHarukaCG;
     const imgPath = resolveCgPath(item.image) || resolveBgPath(item.image);
 
     const card = document.createElement('div');
@@ -1796,11 +2814,13 @@ function openGalleryModal() {
       ? '？？？ · 传说中的秘密'
       : item.id === 'cg_haruka_hallway'
         ? '？？？ · 走廊里的考拉挂件'
-        : '未解锁回忆';
-    const lockedHint = isHarukaEnding
+        : item.id === 'cg_haruka_confession'
+          ? '？？？ · 樱树下的无名约定'
+          : '未解锁回忆';
+    const lockedHint = isHarukaSecret
       ? '在三年中留意走廊与错拨电话里的神秘身影……'
       : item.type === 'cg'
-        ? '推进校园生活以触发专属事件插画'
+        ? '提升与她的好感与心跳以触发专属事件插画'
         : '在毕业日的传说之樱下达成对应结局解锁';
 
     card.innerHTML = `
@@ -1809,7 +2829,7 @@ function openGalleryModal() {
           !isUnlocked
             ? `<div class="gallery-lock-overlay">
                  <span>${isHarukaSecret ? '🐨' : '🔒'}</span>
-                 <span>${isHarukaEnding ? '？？？' : 'LOCKED'}</span>
+                 <span>${isHarukaSecret ? '？？？' : 'LOCKED'}</span>
                </div>`
             : ''
         }
@@ -1841,6 +2861,7 @@ function openGalleryModal() {
     endingItems.forEach((item) => endGrid.appendChild(renderCard(item)));
   }
 
+  setGalleryTab(uiState.galleryTab || 'all');
   openModal('gallery');
 }
 
@@ -1975,6 +2996,9 @@ function bindGlobalEvents() {
   });
   $('hud-bomb-alert')?.addEventListener('click', () => openKentaModal());
 
+  // V2 Incoming Heroine Phone Call Banner button
+  $('btn-answer-incoming')?.addEventListener('click', () => openIncomingCallModal());
+
   $('btn-call-kenta')?.addEventListener('click', () => openKentaModal());
   $('btn-book-date')?.addEventListener('click', () => {
     const scheduled = getScheduledDate(uiState.state);
@@ -2038,6 +3062,31 @@ function bindGlobalEvents() {
     switchScreen('title');
   });
 
+  // Gallery Category Tabs
+  document.querySelectorAll('[data-gallery-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playSfx('click');
+      setGalleryTab(btn.dataset.galleryTab);
+    });
+  });
+
+  // V2 Incoming Call Modal buttons
+  $('btn-incoming-accept')?.addEventListener('click', () => handleResolveIncomingCall(true));
+  $('btn-incoming-decline')?.addEventListener('click', () => handleResolveIncomingCall(false));
+  $('btn-incoming-done')?.addEventListener('click', () => {
+    playSfx('click');
+    closeModal();
+    if (uiState.screen === 'hub') renderHub();
+  });
+
+  // V2 After-School Walk-Home Modal buttons
+  $('btn-walkhome-invite')?.addEventListener('click', () => handleResolveWalkHome(true));
+  $('btn-walkhome-decline')?.addEventListener('click', () => handleResolveWalkHome(false));
+
+  // V2 Post-Date Walk-Home Modal buttons
+  $('btn-postdate-yes')?.addEventListener('click', () => handleResolvePostDateWalk(true));
+  $('btn-postdate-no')?.addEventListener('click', () => handleResolvePostDateWalk(false));
+
   // Modal close & controls
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2046,7 +3095,7 @@ function bindGlobalEvents() {
     });
   });
   $('modal-backdrop')?.addEventListener('click', (e) => {
-    if (e.target === $('modal-backdrop')) {
+    if (e.target === $('modal-backdrop') && !DECISION_MODALS.has(uiState.activeModal)) {
       playSfx('click');
       closeModal();
     }
@@ -2118,7 +3167,9 @@ function bindGlobalEvents() {
     const tag = (e.target?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea') return;
 
-    if (e.key === 'Escape' && uiState.activeModal) {
+    if (uiState.minigameActive) return;
+
+    if (e.key === 'Escape' && uiState.activeModal && !DECISION_MODALS.has(uiState.activeModal)) {
       closeModal();
       return;
     }
@@ -2141,7 +3192,7 @@ function bindGlobalEvents() {
 }
 
 // ============================================================================
-// QA AUTOMATION HOOK (`window.__tokimeki`)
+// QA AUTOMATION HOOK (`window.__tokimeki`) — V1 + V2 Full Verification Surface
 // ============================================================================
 
 function ensureStateForQA() {
@@ -2149,6 +3200,14 @@ function ensureStateForQA() {
     uiState.state = createNewGame({ playerName: '林 悠真', bloodType: 'O', club: 'literature' });
   }
   return uiState.state;
+}
+
+function ensureHeroineMetForQA(heroineId) {
+  const st = ensureStateForQA();
+  if (st.heroines && st.heroines[heroineId]) {
+    st.heroines[heroineId].met = true;
+  }
+  return st;
 }
 
 function resolveSceneByKey(sceneOrId) {
@@ -2160,15 +3219,18 @@ function resolveSceneByKey(sceneOrId) {
     return HARUKA_ACTS?.[idx] || HARUKA_ACTS?.[0];
   }
   if (MEET_SCENES?.[sceneOrId]) return MEET_SCENES[sceneOrId];
+  if (SIGNATURE_CG_EVENTS?.[sceneOrId]) return SIGNATURE_CG_EVENTS[sceneOrId];
   if (sceneOrId.includes(':')) {
-    const [hId, locId] = sceneOrId.split(':');
-    if (DATE_SCENES?.[hId]?.[locId]) return DATE_SCENES[hId][locId];
+    const [hId, locId, tier] = sceneOrId.split(':');
+    const sc = unwrapDateScene(DATE_SCENES?.[hId]?.[locId], hId, locId, tier || 'friendly');
+    if (sc) return normalizeSceneWithCasual(sc, true);
   }
   return OPENING_SCENE;
 }
 
 function installQAHook() {
   const api = {
+    getSpriteUrl,
     getState: () => uiState.state,
     setState: (nextState) => {
       uiState.state = nextState;
@@ -2179,6 +3241,7 @@ function installQAHook() {
       return uiState.state;
     },
     openScreen: (screenId) => {
+      closeMiniGameOverlay();
       if (screenId === 'hub' || screenId === 'ending') ensureStateForQA();
       if (screenId === 'ending' && !uiState.endingData) {
         showEndingScreen(ENDINGS?.haruka || ENDINGS?.shion || ENDINGS?.solo);
@@ -2208,26 +3271,32 @@ function installQAHook() {
       }
     },
     playScene: (scene, onComplete) => {
+      closeMiniGameOverlay();
       ensureStateForQA();
       playSceneQueue([scene], onComplete || (() => switchScreen('hub')));
     },
     jumpToScene: (sceneOrId, onComplete) => {
+      closeMiniGameOverlay();
       ensureStateForQA();
       const sc = resolveSceneByKey(sceneOrId);
       if (sc) playSceneQueue([sc], onComplete || (() => switchScreen('hub')));
     },
-    triggerDemoDate: (heroineId = 'shion', locationId = 'park') => {
-      ensureStateForQA();
-      const sc = DATE_SCENES?.[heroineId]?.[locationId] || DATE_SCENES?.shion?.park;
+    triggerDemoDate: (heroineId = 'shion', locationId = 'aquarium', tier = 'heartbeat') => {
+      closeMiniGameOverlay();
+      ensureHeroineMetForQA(heroineId);
+      const raw = DATE_SCENES?.[heroineId]?.[locationId] || DATE_SCENES?.shion?.park;
+      const sc = normalizeSceneWithCasual(unwrapDateScene(raw, heroineId, locationId, tier), true);
       if (sc) playSceneQueue([sc], () => switchScreen('hub'));
     },
     triggerHarukaCG: () => {
+      closeMiniGameOverlay();
       ensureStateForQA();
       safeUnlockGallery('cg_haruka_hallway');
       const sc = HARUKA_ACTS?.[0];
       if (sc) playSceneQueue([sc], () => switchScreen('hub'));
     },
     triggerEnding: (endingId = 'haruka', opts = {}) => {
+      closeMiniGameOverlay();
       ensureStateForQA();
       const endObj = ENDINGS?.[endingId] || ENDINGS?.haruka || ENDINGS?.solo;
       if (!endObj) return;
@@ -2237,13 +3306,82 @@ function installQAHook() {
         showEndingScreen(endObj);
       }
     },
+
+    // --- V2 QA Hooks ---
+    triggerBattle: (heroineId = 'shion', opts = {}) => {
+      ensureHeroineMetForQA(heroineId);
+      runDelinquentBattleFlow(heroineId, {
+        playIntro: Boolean(opts?.playIntro),
+        onDone: () => switchScreen('hub'),
+      });
+    },
+    triggerSportsDash: (opts = {}) => {
+      ensureStateForQA();
+      runSportsDashFlow(opts?.year || 1, {
+        playIntro: Boolean(opts?.playIntro),
+        onDone: () => switchScreen('hub'),
+      });
+    },
+    triggerBirthday: (heroineId = 'shion') => {
+      closeMiniGameOverlay();
+      ensureHeroineMetForQA(heroineId);
+      switchScreen('hub');
+      openBirthdayModal(
+        { heroineId, choices: getCuratedBirthdayChoices(heroineId) },
+        () => switchScreen('hub'),
+      );
+    },
+    triggerWalkHome: (heroineId = 'shion') => {
+      closeMiniGameOverlay();
+      ensureHeroineMetForQA(heroineId);
+      switchScreen('hub');
+      openWalkHomeModal(
+        { heroineId, inviteLines: WALK_HOME_SCRIPTS?.[heroineId]?.invite || [] },
+        () => switchScreen('hub'),
+      );
+    },
+    triggerSignatureCG: (heroineId = 'shion') => {
+      closeMiniGameOverlay();
+      ensureHeroineMetForQA(heroineId);
+      const sigCg = CHARACTERS?.[heroineId]?.signatureCG;
+      if (sigCg) safeUnlockGallery(sigCg);
+      const sc = SIGNATURE_CG_EVENTS?.[heroineId] || HARUKA_ACTS?.[0];
+      if (sc) {
+        if (sc.cg) safeUnlockGallery(sc.cg);
+        if (sc.cgUnlock) safeUnlockGallery(sc.cgUnlock);
+        playSceneQueue([sc], () => switchScreen('hub'));
+      }
+    },
+    triggerIncomingCall: (heroineId = 'shion', locationId = 'aquarium') => {
+      closeMiniGameOverlay();
+      const st = ensureHeroineMetForQA(heroineId);
+      st.incomingCall = {
+        heroineId,
+        locationId,
+        introLines: INCOMING_CALLS?.[heroineId]?.intro || [],
+      };
+      switchScreen('hub');
+      openIncomingCallModal();
+    },
+    triggerPostDateWalk: (heroineId = 'shion') => {
+      closeMiniGameOverlay();
+      ensureHeroineMetForQA(heroineId);
+      switchScreen('hub');
+      openPostDateWalkModal(heroineId, 'bg_seaside_sunset', () => switchScreen('hub'));
+    },
+    closeMiniGame: () => closeMiniGameOverlay(),
+
     reset: () => {
+      closeMiniGameOverlay();
       uiState.state = null;
       uiState.bookedDate = null;
       uiState.dateReadyToday = null;
       uiState.lastOutcome = null;
       uiState.backlog = [];
       uiState.endingData = null;
+      uiState.pendingWalkHome = null;
+      uiState.pendingBirthday = null;
+      uiState.pendingPostDateWalk = null;
       closeModal();
       switchScreen('title');
     },

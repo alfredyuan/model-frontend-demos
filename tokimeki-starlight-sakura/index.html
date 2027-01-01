@@ -58,7 +58,7 @@
               </button>
               <button id="btn-title-gallery" class="btn btn-ghost" type="button">
                 <span>🖼️ 回想画廊</span>
-                <span id="title-gallery-count" class="mini-pill">0/8</span>
+                <span id="title-gallery-count" class="mini-pill">0/19</span>
               </button>
             </div>
           </nav>
@@ -266,6 +266,23 @@
             <div id="hub-actions-grid" class="actions-grid"></div>
           </div>
 
+          <!-- Incoming Heroine Phone Call Banner (V2 Sunday Feature) -->
+          <div id="hub-incoming-call-banner" class="incoming-call-banner" hidden role="region" aria-label="女生来电邀请">
+            <div class="incoming-call-left">
+              <div class="incoming-avatar-wrap">
+                <img id="incoming-banner-avatar" class="incoming-banner-avatar" src="" alt="" />
+                <span class="incoming-ring-dot" aria-hidden="true">📞</span>
+              </div>
+              <div class="incoming-call-copy">
+                <strong id="incoming-banner-title">📞 女生打来电话邀请你周末出门！</strong>
+                <span id="incoming-banner-sub">电话正在响铃中，快接听吧！</span>
+              </div>
+            </div>
+            <button id="btn-answer-incoming" class="btn btn-incoming" type="button">
+              <span>📞 接听电话</span>
+            </button>
+          </div>
+
           <!-- Sunday / Social Dock -->
           <div class="parchment-panel sunday-dock" aria-label="周日与社交行动">
             <div class="panel-heading">
@@ -320,7 +337,10 @@
 
       <!-- Top Stage Overlay Header -->
       <header class="stage-topbar">
-        <div id="stage-title-ribbon" class="stage-title-ribbon">四月 · 樱花飘落的校门</div>
+        <div class="stage-header-left">
+          <div id="stage-title-ribbon" class="stage-title-ribbon">四月 · 樱花飘落的校门</div>
+          <span id="stage-outfit-pill" class="stage-outfit-pill" hidden>🎀 约会私服</span>
+        </div>
         <div class="stage-tools">
           <button id="btn-stage-backlog" class="stage-tool-btn" type="button">📜 历史记录</button>
           <button id="btn-stage-fast" class="stage-tool-btn" type="button" aria-pressed="false">⏩ 快进</button>
@@ -473,22 +493,27 @@
         </div>
       </div>
 
-      <!-- Modal 3: Gallery Modal -->
+      <!-- Modal 3: Gallery Modal (V2 19-Item Expanded Gallery) -->
       <div id="modal-gallery" class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title" hidden>
         <div class="modal-header">
           <div>
             <h3 id="gallery-modal-title" class="modal-title">🖼️ 回想画廊 · 记忆珍藏</h3>
-            <p id="gallery-progress-sub" class="modal-sub">已解锁 0 / 8 项珍贵回忆</p>
+            <p id="gallery-progress-sub" class="modal-sub">已解锁 0 / 19 项珍贵回忆</p>
           </div>
           <button class="modal-close-btn" type="button" data-close-modal aria-label="关闭">✕</button>
         </div>
         <div class="modal-body">
-          <section class="gallery-section">
-            <h4 class="gallery-section-title">事件插画 CG</h4>
+          <div class="gallery-tabs" role="tablist" aria-label="画廊分类">
+            <button id="tab-gallery-all" class="gallery-tab active" type="button" role="tab" data-gallery-tab="all" aria-selected="true">全部</button>
+            <button id="tab-gallery-cg" class="gallery-tab" type="button" role="tab" data-gallery-tab="cg" aria-selected="false">专属 CG</button>
+            <button id="tab-gallery-ending" class="gallery-tab" type="button" role="tab" data-gallery-tab="ending" aria-selected="false">结局纪念</button>
+          </div>
+          <section id="gallery-section-cg" class="gallery-section">
+            <h4 id="gallery-cg-heading" class="gallery-section-title">事件插画 CG（共 10 张）</h4>
             <div id="gallery-cg-grid" class="gallery-grid gallery-cg-grid"></div>
           </section>
-          <section class="gallery-section">
-            <h4 class="gallery-section-title">毕业结局图鉴（共 6 种）</h4>
+          <section id="gallery-section-ending" class="gallery-section">
+            <h4 id="gallery-ending-heading" class="gallery-section-title">毕业结局图鉴（共 9 种）</h4>
             <div id="gallery-ending-grid" class="gallery-grid gallery-ending-grid"></div>
           </section>
         </div>
@@ -551,6 +576,116 @@
           <p id="lightbox-desc"></p>
         </div>
       </div>
+
+      <!-- Modal 7: Incoming Heroine Phone Call Modal (V2) -->
+      <div id="modal-incoming-call" class="modal-card modal-phone" role="dialog" aria-modal="true" aria-labelledby="incoming-modal-title" hidden>
+        <div class="phone-header incoming-phone-header">
+          <div class="phone-status">
+            <span class="phone-pulse"></span>
+            <span id="incoming-modal-title">📞 接听来电中……</span>
+          </div>
+          <button id="btn-incoming-close-x" class="modal-close-btn" type="button" data-close-modal aria-label="稍后接听">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="incoming-call-card">
+            <img id="incoming-modal-avatar" class="reply-avatar" src="" alt="" />
+            <div class="reply-bubble-wrap">
+              <div class="reply-meta">
+                <strong id="incoming-modal-speaker"></strong>
+                <span id="incoming-modal-spot-badge" class="reply-status-badge accepted"></span>
+              </div>
+              <div id="incoming-modal-lines" class="reply-lines"></div>
+            </div>
+          </div>
+          <div id="incoming-spot-preview" class="incoming-spot-preview" hidden>
+            <div id="incoming-spot-thumb" class="incoming-spot-thumb"></div>
+            <div class="incoming-spot-info">
+              <strong id="incoming-spot-name"></strong>
+              <p id="incoming-spot-desc"></p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer incoming-modal-footer">
+          <button id="btn-incoming-decline" class="btn btn-ghost" type="button">婉言谢绝</button>
+          <button id="btn-incoming-accept" class="btn btn-primary" type="button">💝 答应约会</button>
+          <button id="btn-incoming-done" class="btn btn-primary" type="button" hidden>挂断电话</button>
+        </div>
+      </div>
+
+      <!-- Modal 8: After-School Walk-Home Modal (V2) -->
+      <div id="modal-walkhome" class="modal-card modal-sunset" role="dialog" aria-modal="true" aria-labelledby="walkhome-modal-title" hidden>
+        <div class="sunset-header">
+          <span class="sunset-badge">🌅 放学后的樱花校门</span>
+          <h3 id="walkhome-modal-title" class="sunset-title">夕阳下的偶遇</h3>
+        </div>
+        <div class="modal-body walkhome-body">
+          <div class="walkhome-hero">
+            <div class="walkhome-portrait-frame">
+              <img id="walkhome-portrait" class="walkhome-portrait" src="" alt="" />
+            </div>
+            <div class="walkhome-copy">
+              <div class="walkhome-name-row">
+                <strong id="walkhome-heroine-name"></strong>
+                <span id="walkhome-heroine-title" class="tag-chip"></span>
+              </div>
+              <div id="walkhome-lines" class="walkhome-lines"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer walkhome-footer">
+          <button id="btn-walkhome-decline" class="btn btn-ghost" type="button">👋 今天先各自回家</button>
+          <button id="btn-walkhome-invite" class="btn btn-primary" type="button">🌸 邀请一起回家</button>
+        </div>
+      </div>
+
+      <!-- Modal 9: Heroine Birthday Gift Picker Modal (V2) -->
+      <div id="modal-birthday" class="modal-card modal-birthday" role="dialog" aria-modal="true" aria-labelledby="birthday-modal-title" hidden>
+        <div class="birthday-header">
+          <span class="birthday-ribbon">🎂 HAPPY BIRTHDAY</span>
+          <h3 id="birthday-modal-title" class="birthday-title">今天是她的生日！</h3>
+        </div>
+        <div class="modal-body birthday-body">
+          <div class="birthday-hero-strip">
+            <img id="birthday-avatar" class="birthday-avatar" src="" alt="" />
+            <div class="birthday-intro">
+              <strong id="birthday-heroine-name"></strong>
+              <p id="birthday-intro-text">挑选一份最合她心意的生日礼物吧！</p>
+            </div>
+          </div>
+          <div id="birthday-gift-grid" class="birthday-gift-grid"></div>
+        </div>
+      </div>
+
+      <!-- Modal 10: Post-Date Walk-Home Choice Modal (V2) -->
+      <div id="modal-postdate-walk" class="modal-card modal-sunset" role="dialog" aria-modal="true" aria-labelledby="postdate-modal-title" hidden>
+        <div class="sunset-header postdate-header">
+          <span class="sunset-badge">🌆 约会尾声 · 暮色归途</span>
+          <h3 id="postdate-modal-title" class="sunset-title">要送她回家吗？</h3>
+        </div>
+        <div class="modal-body walkhome-body">
+          <div class="walkhome-hero">
+            <div class="walkhome-portrait-frame">
+              <img id="postdate-portrait" class="walkhome-portrait" src="" alt="" />
+            </div>
+            <div class="walkhome-copy">
+              <div class="walkhome-name-row">
+                <strong id="postdate-heroine-name"></strong>
+                <span class="tag-chip tag-soft">🎀 约会私服</span>
+              </div>
+              <p id="postdate-prompt-text" class="postdate-prompt-text"></p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer walkhome-footer">
+          <button id="btn-postdate-no" class="btn btn-ghost" type="button">🚉 在车站道别</button>
+          <button id="btn-postdate-yes" class="btn btn-primary" type="button">🌇 送她回家</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fullscreen Playable Mini-Game Overlay (V2: Delinquent Battle & Sports Dash) -->
+    <div id="minigame-overlay" class="minigame-overlay" hidden role="dialog" aria-modal="true" aria-label="互动小游戏">
+      <div id="minigame-mount" class="minigame-mount"></div>
     </div>
 
     <!-- Global Toast Notification -->

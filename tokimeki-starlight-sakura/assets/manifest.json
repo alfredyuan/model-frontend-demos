@@ -4,34 +4,60 @@
       "normal": "assets/characters/shion_normal.webp",
       "happy": "assets/characters/shion_happy.webp",
       "blush": "assets/characters/shion_blush.webp",
-      "sad": "assets/characters/shion_sad.webp"
+      "sad": "assets/characters/shion_sad.webp",
+      "casual": "assets/characters/shion_casual.webp"
     },
     "hina": {
       "normal": "assets/characters/hina_normal.webp",
       "happy": "assets/characters/hina_happy.webp",
       "blush": "assets/characters/hina_blush.webp",
-      "sad": "assets/characters/hina_sad.webp"
+      "sad": "assets/characters/hina_sad.webp",
+      "casual": "assets/characters/hina_casual.webp"
     },
     "kanade": {
       "normal": "assets/characters/kanade_normal.webp",
       "happy": "assets/characters/kanade_happy.webp",
       "blush": "assets/characters/kanade_blush.webp",
-      "sad": "assets/characters/kanade_sad.webp"
+      "sad": "assets/characters/kanade_sad.webp",
+      "casual": "assets/characters/kanade_casual.webp"
     },
     "reina": {
       "normal": "assets/characters/reina_normal.webp",
       "happy": "assets/characters/reina_happy.webp",
       "blush": "assets/characters/reina_blush.webp",
-      "sad": "assets/characters/reina_sad.webp"
+      "sad": "assets/characters/reina_sad.webp",
+      "casual": "assets/characters/reina_casual.webp"
     },
     "haruka": {
       "normal": "assets/characters/haruka_normal.webp",
       "happy": "assets/characters/haruka_happy.webp",
       "blush": "assets/characters/haruka_blush.webp",
-      "sad": "assets/characters/haruka_sad.webp"
+      "sad": "assets/characters/haruka_sad.webp",
+      "casual": "assets/characters/haruka_casual.webp"
     },
     "kenta": {
       "normal": "assets/characters/kenta_normal.webp"
+    },
+    "akira": {
+      "normal": "assets/characters/akira_normal.webp",
+      "happy": "assets/characters/akira_happy.webp",
+      "blush": "assets/characters/akira_blush.webp",
+      "sad": "assets/characters/akira_sad.webp",
+      "casual": "assets/characters/akira_casual.webp"
+    },
+    "yukari": {
+      "normal": "assets/characters/yukari_normal.webp",
+      "happy": "assets/characters/yukari_happy.webp",
+      "blush": "assets/characters/yukari_blush.webp",
+      "sad": "assets/characters/yukari_sad.webp",
+      "casual": "assets/characters/yukari_casual.webp"
+    },
+    "natsuki": {
+      "normal": "assets/characters/natsuki_normal.webp",
+      "happy": "assets/characters/natsuki_happy.webp",
+      "blush": "assets/characters/natsuki_blush.webp",
+      "sad": "assets/characters/natsuki_sad.webp",
+      "casual": "assets/characters/natsuki_casual.webp"
     }
   },
   "backgrounds": {
@@ -44,10 +70,21 @@
     "bg_park_date": "assets/backgrounds/bg_park_date.webp",
     "bg_seaside_sunset": "assets/backgrounds/bg_seaside_sunset.webp",
     "bg_amusement_park": "assets/backgrounds/bg_amusement_park.webp",
-    "bg_shrine_winter": "assets/backgrounds/bg_shrine_winter.webp"
+    "bg_shrine_winter": "assets/backgrounds/bg_shrine_winter.webp",
+    "bg_aquarium": "assets/backgrounds/bg_aquarium.webp",
+    "bg_cinema": "assets/backgrounds/bg_cinema.webp",
+    "bg_cafe_street": "assets/backgrounds/bg_cafe_street.webp"
   },
   "cg": {
     "cg_haruka_hallway": "assets/cg/cg_haruka_hallway.webp",
-    "cg_confession_tree": "assets/cg/cg_confession_tree.webp"
+    "cg_confession_tree": "assets/cg/cg_confession_tree.webp",
+    "cg_shion_confession": "assets/cg/cg_shion_confession.webp",
+    "cg_hina_bento": "assets/cg/cg_hina_bento.webp",
+    "cg_kanade_library": "assets/cg/cg_kanade_library.webp",
+    "cg_reina_sunset": "assets/cg/cg_reina_sunset.webp",
+    "cg_akira_lab": "assets/cg/cg_akira_lab.webp",
+    "cg_yukari_tea": "assets/cg/cg_yukari_tea.webp",
+    "cg_natsuki_pool": "assets/cg/cg_natsuki_pool.webp",
+    "cg_haruka_confession": "assets/cg/cg_haruka_confession.webp"
   }
 }

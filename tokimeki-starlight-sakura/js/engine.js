@@ -4,20 +4,31 @@
 // ever touches is localStorage, always behind a typeof guard, so the
 // exact same code runs in a browser and under Node.js.
 
-import {
-  CHARACTERS,
-  DATE_SPOTS,
-  OPENING_SCENE,
-  MEET_SCENES,
-  PHONE_RESPONSES,
-  DATE_SCENES,
-  SEASONAL_EVENTS,
-  BOMB_SCRIPTS,
-  HARUKA_ACTS,
-  KENTA_INTEL_LINES,
-  ENDINGS,
-  GALLERY_META,
-} from './story_data.js';
+// Namespace import: ONLY from ./story_data.js, and tolerant of a V1-era
+// story_data that does not yet export every V2 name (missing = undefined).
+import * as storyData from './story_data.js';
+
+const CHARACTERS = storyData.CHARACTERS;
+const DATE_SPOTS = storyData.DATE_SPOTS;
+const OPENING_SCENE = storyData.OPENING_SCENE;
+const MEET_SCENES = storyData.MEET_SCENES;
+const PHONE_RESPONSES = storyData.PHONE_RESPONSES;
+const DATE_SCENES = storyData.DATE_SCENES;
+const SEASONAL_EVENTS = storyData.SEASONAL_EVENTS;
+const BOMB_SCRIPTS = storyData.BOMB_SCRIPTS;
+const HARUKA_ACTS = storyData.HARUKA_ACTS;
+const KENTA_INTEL_LINES = storyData.KENTA_INTEL_LINES;
+const ENDINGS = storyData.ENDINGS;
+const GALLERY_META = storyData.GALLERY_META;
+const GIFTS = storyData.GIFTS;
+const WALK_HOME_SCRIPTS = storyData.WALK_HOME_SCRIPTS || storyData.WALK_HOME;
+const BIRTHDAY_SCENES = storyData.BIRTHDAY_SCENES;
+const INCOMING_CALLS = storyData.INCOMING_CALLS;
+const POST_DATE_WALK = storyData.POST_DATE_WALK;
+const SIGNATURE_CG_EVENTS = storyData.SIGNATURE_CG_EVENTS;
+const DELINQUENT_BATTLE_SCRIPTS = storyData.DELINQUENT_BATTLE_SCRIPTS;
+const SPORTS_DASH_SCRIPTS = storyData.SPORTS_DASH_SCRIPTS;
+const getDateSceneFn = typeof storyData.getDateScene === 'function' ? storyData.getDateScene : null;
 
 // ---------------------------------------------------------------------------
 // Section 1 canonical constants
@@ -27,9 +38,27 @@ export const WEEKS_PER_MONTH = 4;
 export const WEEKS_PER_YEAR = 48;
 export const TOTAL_WEEKS = 144; // 3 years x 12 months x 4 weeks, week 0..143
 
-export const VISIBLE_HEROINES = ['shion', 'hina', 'kanade', 'reina'];
 export const HIDDEN_HEROINE = 'haruka';
-export const HEROINE_IDS = ['shion', 'hina', 'kanade', 'reina', 'haruka'];
+// V3-ready: derive visible heroines from CHARACTERS (!hidden && id!=='kenta').
+// Canonical V2 order first, any future V3 heroines appended in data order.
+const CANONICAL_VISIBLE = ['shion', 'hina', 'kanade', 'reina', 'akira', 'yukari', 'natsuki'];
+function deriveVisibleHeroines() {
+  const derived = [];
+  if (CHARACTERS && typeof CHARACTERS === 'object') {
+    for (const [key, c] of Object.entries(CHARACTERS)) {
+      if (!c || typeof c !== 'object' || c.hidden) continue;
+      const id = typeof c.id === 'string' && c.id ? c.id : key;
+      if (id === 'kenta' || derived.includes(id)) continue;
+      derived.push(id);
+    }
+  }
+  if (!derived.length) return [...CANONICAL_VISIBLE];
+  const ordered = CANONICAL_VISIBLE.filter((id) => derived.includes(id));
+  for (const id of derived) if (!ordered.includes(id)) ordered.push(id);
+  return ordered;
+}
+export const VISIBLE_HEROINES = deriveVisibleHeroines();
+export const HEROINE_IDS = [...VISIBLE_HEROINES, HIDDEN_HEROINE];
 
 export const STAT_KEYS = [
   'arts', 'science', 'culture', 'sports', 'misc', 'charm', 'guts', 'stress', 'club',
@@ -41,7 +70,21 @@ export const ACTION_KEYS = [
 ];
 
 export const CLUB_KEYS = ['literature', 'science', 'art', 'track'];
-export const DATE_LOCATIONS = ['park', 'seaside', 'amusement', 'campus', 'shrine'];
+const CANONICAL_DATE_LOCATIONS = ['park', 'seaside', 'amusement', 'campus', 'shrine', 'aquarium', 'cinema', 'cafe'];
+function deriveDateLocations() {
+  const fromSpots = [];
+  if (Array.isArray(DATE_SPOTS)) {
+    for (const s of DATE_SPOTS) {
+      const id = typeof s === 'string' ? s : s?.id;
+      if (typeof id === 'string' && id && !fromSpots.includes(id)) fromSpots.push(id);
+    }
+  }
+  if (!fromSpots.length) return [...CANONICAL_DATE_LOCATIONS];
+  const ordered = CANONICAL_DATE_LOCATIONS.filter((id) => fromSpots.includes(id));
+  for (const id of fromSpots) if (!ordered.includes(id)) ordered.push(id);
+  return ordered;
+}
+export const DATE_LOCATIONS = deriveDateLocations();
 export const DATE_LOCATION_IDS = DATE_LOCATIONS;
 
 export const BG_PATHS = {
@@ -55,11 +98,22 @@ export const BG_PATHS = {
   bg_seaside_sunset: 'assets/backgrounds/bg_seaside_sunset.webp',
   bg_amusement_park: 'assets/backgrounds/bg_amusement_park.webp',
   bg_shrine_winter: 'assets/backgrounds/bg_shrine_winter.webp',
+  bg_aquarium: 'assets/backgrounds/bg_aquarium.webp',
+  bg_cinema: 'assets/backgrounds/bg_cinema.webp',
+  bg_cafe_street: 'assets/backgrounds/bg_cafe_street.webp',
 };
 
 export const CG_PATHS = {
   cg_haruka_hallway: 'assets/cg/cg_haruka_hallway.webp',
   cg_confession_tree: 'assets/cg/cg_confession_tree.webp',
+  cg_shion_confession: 'assets/cg/cg_shion_confession.webp',
+  cg_hina_bento: 'assets/cg/cg_hina_bento.webp',
+  cg_kanade_library: 'assets/cg/cg_kanade_library.webp',
+  cg_reina_sunset: 'assets/cg/cg_reina_sunset.webp',
+  cg_akira_lab: 'assets/cg/cg_akira_lab.webp',
+  cg_yukari_tea: 'assets/cg/cg_yukari_tea.webp',
+  cg_natsuki_pool: 'assets/cg/cg_natsuki_pool.webp',
+  cg_haruka_confession: 'assets/cg/cg_haruka_confession.webp',
 };
 
 export const SAVE_KEY = 'tokimeki_save_v1';
@@ -99,19 +153,29 @@ const CLUB_BONUSES = {
   track: { sports: 8, guts: 4, club: 10 },
 };
 
-// Haruka hidden acts: [first week the act can fire, last week, preferred
-// actions]. Any weekly action at/after start+2 (or past its range) also
-// fires it, so a normal one-action-per-week 3-year run always sees all 8.
-const HARUKA_WINDOWS = [
-  { start: 2, end: 11, actions: ACTION_KEYS },   // Act 1, Y1 spring hallway
-  { start: 14, end: 23, actions: ACTION_KEYS },  // Act 2, Y1 summer wrong number
-  { start: 25, end: 35, actions: ['study_arts', 'read_misc', 'practice_culture', 'club_activity'] }, // Act 3, Y1 autumn library
-  { start: 30, end: 31, actions: ACTION_KEYS },  // Act 4, cultural festival
-  { start: 65, end: 71, actions: ['train_sports', 'read_misc', 'rest'] }, // Act 5, Y2 summer seaside
-  { start: 84, end: 87, actions: ACTION_KEYS },  // Act 6, Y2 New Year shrine
-  { start: 89, end: 91, actions: ACTION_KEYS },  // Act 7, Y2 Valentine locker
-  { start: 137, end: 143, actions: ACTION_KEYS }, // Act 8, Y3 Feb/Mar gate
-];
+// Haruka hidden acts (V2: 12 acts): [first week the act can fire, last week,
+// preferred actions]. Any weekly action at/after start+2 (or past its range)
+// also fires it, so a normal one-action-per-week 3-year run sees every act.
+// Windows are generated from HARUKA_ACTS.length so shorter/longer data works.
+const HARUKA_CANONICAL_STARTS = [2, 14, 26, 38, 50, 62, 74, 86, 98, 110, 122, 134];
+function buildHarukaWindows() {
+  const count = Array.isArray(HARUKA_ACTS) && HARUKA_ACTS.length ? HARUKA_ACTS.length : 12;
+  const windows = [];
+  for (let i = 0; i < count; i += 1) {
+    let start;
+    if (i < HARUKA_CANONICAL_STARTS.length) start = HARUKA_CANONICAL_STARTS[i];
+    else start = Math.min(TOTAL_WEEKS - 4, HARUKA_CANONICAL_STARTS[HARUKA_CANONICAL_STARTS.length - 1] + (i - HARUKA_CANONICAL_STARTS.length + 1) * 2);
+    // For fewer than 12 acts, spread the last act to pre-graduation.
+    if (count < 12 && i === count - 1) start = Math.max(start, 134);
+    if (count !== 12 && count > 1 && i < count - 1) {
+      start = Math.round(2 + (132 * i) / Math.max(1, count - 1));
+      if (i === 0) start = 2;
+    }
+    windows.push({ start, end: Math.min(TOTAL_WEEKS - 1, start + 9), actions: ACTION_KEYS });
+  }
+  return windows;
+}
+const HARUKA_WINDOWS = buildHarukaWindows();
 export const HARUKA_ACT_WINDOWS = HARUKA_WINDOWS.map((w) => ({ start: w.start, end: w.end }));
 
 export const BOMB_WARNING_WEEKS = 8;
@@ -130,6 +194,9 @@ export const SEASONAL_EVENT_WEEKS = {
   christmas_party: [35, 83, 131],
   new_year_shrine: [36, 84, 132],
   valentine_choco: [41, 89, 137],
+  club_summer_camp: [64],
+  club_national_win: [113],
+  club_national_try: [113],
 };
 
 // ---------------------------------------------------------------------------
@@ -267,6 +334,104 @@ function formatScene(scene, state, extraMeta) {
   return copy;
 }
 
+// Entries in V2 script tables may be DialogueBeat[], a Scene, or a function
+// returning either (sometimes keyed by heroineId). Normalise to lines.
+function linesFromEntry(entry, state, heroineId, fallbackText) {
+  if (!entry) return fallbackText ? [{ speaker: '旁白', charId: null, text: fallbackText }] : [];
+  if (Array.isArray(entry)) return formatLines(entry, state);
+  if (typeof entry === 'function' || (entry && typeof entry === 'object' && (entry.lines || entry.id))) {
+    const scene = resolveSceneEntry(entry, { state, heroineId, week: state?.week }, `scene_${heroineId || 'x'}`);
+    if (Array.isArray(scene?.lines) && scene.lines.length) return formatLines(scene.lines, state);
+    if (Array.isArray(entry)) return formatLines(entry, state);
+  }
+  if (entry && typeof entry === 'object') {
+    for (const k of ['lines', 'beats', 'text']) {
+      if (Array.isArray(entry[k])) return formatLines(entry[k], state);
+      if (typeof entry[k] === 'string') return [{ speaker: CHARACTERS?.[heroineId]?.name || '旁白', charId: heroineId || null, text: fillText(entry[k], state) }];
+    }
+  }
+  return fallbackText ? [{ speaker: '旁白', charId: null, text: fallbackText }] : [];
+}
+
+function resolveHeroineScene(entry, state, heroineId, fallbackId) {
+  if (typeof entry === 'function') {
+    for (const arg of [heroineId, { state, heroineId, week: state?.week }, state]) {
+      try {
+        const s = entry(arg);
+        if (s && typeof s === 'object' && !Array.isArray(s)) return s;
+        if (Array.isArray(s)) return { id: fallbackId, title: '……', bg: 'bg_classroom', lines: s };
+      } catch { /* try next calling convention */ }
+    }
+  }
+  return resolveSceneEntry(entry, { state, heroineId, week: state?.week }, fallbackId);
+}
+
+function giftList() {
+  if (Array.isArray(GIFTS)) return GIFTS.filter((g) => g && (typeof g === 'string' || g.id));
+  if (GIFTS && typeof GIFTS === 'object') return Object.values(GIFTS).filter((g) => g && g.id);
+  return [];
+}
+function giftById(giftId) {
+  const found = giftList().find((g) => (typeof g === 'string' ? g : g.id) === giftId);
+  if (found) return typeof found === 'string' ? { id: found, name: found } : { ...found };
+  return giftId ? { id: giftId, name: giftId } : null;
+}
+
+function signatureCgId(state, id, scene) {
+  return scene?.cgUnlock || scene?.meta?.cgUnlock || scene?.cg || CHARACTERS?.[id]?.signatureCG || null;
+}
+
+// Fire a heroine's one-time signature CG event if she just crossed the
+// threshold. Pushes into triggeredScenes when a collector is supplied.
+function checkSignatureCG(state, id, triggeredScenes) {
+  const rec = state.heroines?.[id];
+  if (!rec || !rec.met || rec.signatureTriggered || rec.signatureSeen) return null;
+  if (!(rec.affection >= 70 && rec.heartbeat >= 50)) return null;
+  rec.signatureTriggered = true;
+  rec.signatureSeen = true;
+  if (!Array.isArray(state.signatureSeen)) state.signatureSeen = [];
+  if (!state.signatureSeen.includes(id)) state.signatureSeen.push(id);
+  const raw = SIGNATURE_CG_EVENTS?.[id];
+  if (!raw && !CHARACTERS?.[id]?.signatureCG) return null;
+  const scene = formatScene(
+    resolveHeroineScene(raw, state, id, `signature_${id}`),
+    state, { eventKey: 'signature_cg', signatureHeroineId: id, heroineId: id },
+  );
+  const cg = signatureCgId(state, id, scene);
+  if (cg) unlockInState(state, cg);
+  unlockSceneGallery(state, scene);
+  if (triggeredScenes) triggeredScenes.push(scene);
+  return scene;
+}
+function checkAllSignatureCGs(state, triggeredScenes) {
+  const fired = [];
+  for (const id of VISIBLE_HEROINES) {
+    const s = checkSignatureCG(state, id, triggeredScenes);
+    if (s) fired.push(s);
+  }
+  return fired;
+}
+
+function selectDateScene(state, heroineId, locationId) {
+  const rec = state?.heroines?.[heroineId];
+  const tier = rec && (rec.affection >= 55 || rec.heartbeat >= 40) ? 'heartbeat' : 'friendly';
+  let raw = null;
+  if (getDateSceneFn) {
+    try { raw = getDateSceneFn(heroineId, locationId, tier); } catch { raw = null; }
+    if (raw && typeof raw === 'object' && (raw.friendly || raw.heartbeat) && !raw.lines) {
+      raw = raw[tier] || raw.friendly || raw.heartbeat;
+    }
+  }
+  if (!raw) {
+    const entry = DATE_SCENES?.[heroineId]?.[locationId];
+    if (entry && typeof entry === 'object' && !Array.isArray(entry) && (entry.friendly || entry.heartbeat) && !entry.lines) {
+      raw = entry[tier] || entry.friendly || entry.heartbeat;
+    } else if (entry) raw = entry;
+  }
+  const scene = resolveSceneEntry(raw, { state, heroineId, locationId, tier, week: state?.week }, `date_${heroineId}_${locationId}`);
+  return { scene, tier };
+}
+
 // ---------------------------------------------------------------------------
 // State construction / normalisation
 // ---------------------------------------------------------------------------
@@ -284,6 +449,9 @@ function heroineRecord(id, week) {
     bombState: 'none',
     bombWeeksLeft: null,
     bombExplosions: 0,
+    signatureTriggered: false,
+    signatureSeen: false,
+    signatureUnlocked: false,
   };
 }
 
@@ -303,7 +471,7 @@ export function createNewGame({ playerName = '林 悠真', bloodType = 'O', club
   for (const id of VISIBLE_HEROINES) heroines[id] = heroineRecord(id, 0);
 
   const state = {
-    version: 1,
+    version: 2,
     playerName: name,
     bloodType: blood,
     club: clubId,
@@ -331,6 +499,15 @@ export function createNewGame({ playerName = '林 悠真', bloodType = 'O', club
     endingId: null,
     ending: null,
     log: [],
+    incomingCall: null,
+    postDateWalkAvailable: false,
+    delinquentEncounter: false,
+    pendingMiniGame: null,
+    walkHomeOffer: null,
+    birthdayOffer: null,
+    signatureSeen: [],
+    lastSportsDash: null,
+    lastDelinquentBattle: null,
   };
   return state;
 }
@@ -381,7 +558,8 @@ function ensureState(state) {
     har.actIndex = typeof state.harukaActIndex === 'number' ? state.harukaActIndex
       : (typeof har.encounters === 'number' ? har.encounters : 0);
   }
-  har.actIndex = clamp(Math.trunc(har.actIndex), 0, 8);
+  const harukaActCap = Math.max(12, Array.isArray(HARUKA_ACTS) ? HARUKA_ACTS.length : 0);
+  har.actIndex = clamp(Math.trunc(har.actIndex), 0, harukaActCap);
   if (!Array.isArray(har.seenActs)) har.seenActs = [];
   if (typeof har.encounters !== 'number') har.encounters = har.actIndex;
   har.affection = clamp(har.affection || 0, 0, 100);
@@ -409,6 +587,28 @@ function ensureState(state) {
   if (!Array.isArray(state.examHistory)) state.examHistory = [];
   if (!Array.isArray(state.log)) state.log = [];
   if (typeof state.rngState !== 'number') state.rngState = hashSeed(state.seed ?? 1) || 0x9e3779b9;
+  // ---- V1 -> V2 save migration: initialise every V2 field cleanly. ----
+  if (state.incomingCall === undefined) state.incomingCall = null;
+  if (state.postDateWalkAvailable === undefined) state.postDateWalkAvailable = false;
+  if (state.delinquentEncounter === undefined) state.delinquentEncounter = false;
+  if (state.pendingMiniGame === undefined) state.pendingMiniGame = null;
+  if (state.walkHomeOffer === undefined) state.walkHomeOffer = null;
+  if (state.birthdayOffer === undefined) state.birthdayOffer = null;
+  if (!Array.isArray(state.signatureSeen)) {
+    state.signatureSeen = VISIBLE_HEROINES.filter((id) => state.heroines[id]?.signatureTriggered || state.heroines[id]?.signatureSeen);
+  }
+  for (const id of VISIBLE_HEROINES) {
+    const rec = state.heroines[id];
+    if (rec.signatureTriggered || rec.signatureSeen) {
+      rec.signatureTriggered = true; rec.signatureSeen = true;
+      if (!state.signatureSeen.includes(id)) state.signatureSeen.push(id);
+    }
+  }
+  if (state.lastSportsDash === undefined) state.lastSportsDash = null;
+  if (state.lastDelinquentBattle === undefined) state.lastDelinquentBattle = null;
+  if (typeof state.bombExplosions !== 'number') state.bombExplosions = 0;
+  if (typeof state.graduated !== 'boolean') state.graduated = Boolean(state.isGraduation && state.week >= TOTAL_WEEKS);
+  state.version = 2;
   return state;
 }
 
@@ -507,7 +707,7 @@ function refreshBombFields(rec, week) {
     ignored = Math.max(ignored, rec.bombTimer + BOMB_WARNING_WEEKS - 1);
   }
   rec.weeksSinceContact = Math.max(0, ignored);
-  if (!rec.met || ignored < BOMB_WARNING_WEEKS) {
+  if (!rec.met || (rec.affection ?? 0) <= 0 || ignored < BOMB_WARNING_WEEKS) {
     rec.bombTimer = 0;
     rec.bombState = 'none';
     rec.bombWeeksLeft = null;
@@ -540,6 +740,10 @@ function updateBombs(state, { allowExplode, triggeredScenes, deltas }) {
   for (const id of VISIBLE_HEROINES) {
     const rec = state.heroines[id];
     if (!rec.met) continue;
+    if ((rec.affection ?? 0) <= 0) {
+      refreshBombFields(rec, state.week);
+      continue;
+    }
     // One more lonely week has passed; max() in refresh keeps this from
     // double-counting the lastContactWeek derivation.
     if (allowExplode && typeof rec.weeksSinceContact === 'number') rec.weeksSinceContact += 1;
@@ -582,16 +786,39 @@ function unlockSceneGallery(state, scene) {
 }
 
 const MEET_CONDITIONS = {
-  hina: (s) => s.stats.sports >= 25 || (s.club === 'track' && s.stats.club >= 15) || s.week >= 16,
-  kanade: (s) => s.stats.arts >= 25 || s.stats.culture >= 25 || (s.club === 'literature' && s.stats.club >= 15) || s.week >= 24,
-  reina: (s) => s.stats.culture >= 25 || s.stats.charm >= 25 || s.stats.misc >= 25 || (s.club === 'art' && s.stats.club >= 15) || s.week >= 32,
+  // V1 thresholds kept (backwards compat) + stricter-looking V2 thresholds are
+  // a subset, so every V1/V2 positive unlock case fires.
+  hina: (s) => s.stats.sports >= 28 || s.stats.sports >= 25 || s.club === 'track' || (s.club === 'track' && s.stats.club >= 15) || s.week >= 16,
+  kanade: (s) => s.stats.arts >= 28 || s.stats.arts >= 25 || s.stats.culture >= 25 || s.club === 'literature' || (s.club === 'literature' && s.stats.club >= 15) || s.week >= 24,
+  reina: (s) => s.stats.culture >= 26 || s.stats.charm >= 26 || s.stats.culture >= 25 || s.stats.charm >= 25 || s.stats.misc >= 25 || s.club === 'art' || (s.club === 'art' && s.stats.club >= 15) || s.week >= 32,
+  akira: (s) => s.stats.science >= 28 || s.club === 'science',
+  yukari: (s) => (s.stats.culture >= 32 || s.stats.arts >= 32) && s.stats.guts >= 24,
+  natsuki: (s) => {
+    if (s.stats.sports >= 35) return true;
+    const cal = getCalendarInfo(s.week);
+    return cal.year === 1 && cal.season === 'summer';
+  },
 };
 
+function genericMeetCondition(state, id) {
+  const rule = CHARACTERS?.[id]?.unlockRule;
+  if (rule && typeof rule === 'object') {
+    if (typeof rule.stat === 'string' && typeof rule.threshold === 'number' && (state.stats[rule.stat] || 0) >= rule.threshold) return true;
+    if (typeof rule.club === 'string' && state.club === rule.club) return true;
+    if (typeof rule.week === 'number' && state.week >= rule.week) return true;
+    if (typeof rule.minWeek === 'number' && state.week >= rule.minWeek) return true;
+  }
+  // V3 fallback: any strong stat, relevant club time, or mid-game guarantee.
+  return Math.max(...STAT_KEYS.map((k) => state.stats[k] || 0)) >= 35 || state.week >= 48;
+}
+
 function checkIntroductions(state, triggeredScenes, notes) {
-  for (const id of ['hina', 'kanade', 'reina']) {
+  for (const id of VISIBLE_HEROINES) {
+    if (id === 'shion') continue;
     const rec = state.heroines[id];
     if (rec.met) continue;
-    if (!MEET_CONDITIONS[id](state)) continue;
+    const condition = MEET_CONDITIONS[id] || ((s) => genericMeetCondition(s, id));
+    if (!condition(state)) continue;
     rec.met = true;
     rec.affection = Math.max(rec.affection, 10);
     resetBombContact(rec, state.week);
@@ -609,6 +836,8 @@ function seasonalEventsForWeek(week) {
   if (r === 6) events.push({ key: 'sports_festival' });
   if (r === 14) events.push({ key: 'exam' });
   if (r === 18) events.push({ key: 'summer_fireworks' });
+  if (r === 16 && year === 2) events.push({ key: 'club_summer_camp' });
+  if (r === 17 && year === 3) events.push({ key: 'club_national' });
   if (r === 26 && year === 2) events.push({ key: 'school_trip' });
   if (r === 30) events.push({ key: 'cultural_festival' });
   if (r === 33) events.push({ key: 'exam' });
@@ -650,15 +879,23 @@ function checkSeasonalEvents(state, triggeredScenes, notes, deltas) {
       void deltas;
       continue;
     }
+    const eventKey = ev.key === 'club_national'
+      ? ((state.stats.club || 0) >= 60 ? 'club_national_win' : 'club_national_try')
+      : ev.key;
     const scene = resolveSceneEntry(
-      SEASONAL_EVENTS?.[ev.key],
+      SEASONAL_EVENTS?.[eventKey],
       { state, week: state.week },
-      ev.key,
+      eventKey,
     );
-    const formatted = formatScene(scene, state, { eventKey: ev.key, week: state.week });
+    const formatted = formatScene(scene, state, { eventKey, week: state.week });
     triggeredScenes.push(formatted);
     unlockSceneGallery(state, formatted);
-    notes.push(formatted.title || ev.key);
+    if (deltas) {
+      if (eventKey === 'club_summer_camp') mergeDeltas(deltas, applyStatDeltas(state, { club: 8, guts: 2, stress: -3 }));
+      if (eventKey === 'club_national_win') mergeDeltas(deltas, applyStatDeltas(state, { club: 6, charm: 4, guts: 4 }));
+      if (eventKey === 'club_national_try') mergeDeltas(deltas, applyStatDeltas(state, { club: 4, guts: 3 }));
+    }
+    notes.push(formatted.title || eventKey);
     if (ev.key === 'valentine_choco' && state.haruka.actIndex >= 4) {
       const locker = resolveSceneEntry(
         SEASONAL_EVENTS?.valentine_haruka_locker,
@@ -676,7 +913,7 @@ function checkSeasonalEvents(state, triggeredScenes, notes, deltas) {
 function checkHarukaAct(state, actionId, triggeredScenes, notes) {
   const acts = Array.isArray(HARUKA_ACTS) ? HARUKA_ACTS : [];
   const idx = state.haruka.actIndex;
-  if (idx >= acts.length || idx >= 8) return;
+  if (idx >= acts.length) return;
   const win = HARUKA_WINDOWS[idx] || { start: 0, end: TOTAL_WEEKS - 1, actions: ACTION_KEYS };
   if (state.week < win.start) return;
   const preferred = win.actions.includes(actionId);
@@ -698,11 +935,107 @@ function checkHarukaAct(state, actionId, triggeredScenes, notes) {
 const OUTCOME_GAINS = {
   study_arts: { great: { arts: 11 }, success: { arts: 7 }, fail: { arts: 2, guts: 1 } },
   study_science: { great: { science: 11 }, success: { science: 7 }, fail: { science: 2, guts: 1 } },
-  practice_culture: { great: { culture: 11, charm: 1 }, success: { culture: 7 }, fail: { culture: 2, guts: 1 } },
-  train_sports: { great: { sports: 10, guts: 3 }, success: { sports: 7, guts: 2 }, fail: { sports: 3, guts: 1 } },
+  practice_culture: { great: { culture: 11, charm: 1, guts: 2 }, success: { culture: 7, guts: 1 }, fail: { culture: 2, guts: 1 } },
+  train_sports: { great: { sports: 10, guts: 5 }, success: { sports: 7, guts: 4 }, fail: { sports: 3, guts: 2 } },
   groom_charm: { great: { charm: 11 }, success: { charm: 7 }, fail: { charm: 2, guts: 1 } },
   read_misc: { great: { misc: 11 }, success: { misc: 7 }, fail: { misc: 2, guts: 1 } },
 };
+
+function deterministicRotate(items, seedText) {
+  if (items.length < 2) return [...items];
+  const shift = hashSeed(seedText) % items.length;
+  return [...items.slice(shift), ...items.slice(0, shift)];
+}
+
+function birthdayChoicesFor(state, heroineId) {
+  const ch = CHARACTERS?.[heroineId] || {};
+  const favIds = Array.isArray(ch.favGifts) ? ch.favGifts : [];
+  const dislikedIds = Array.isArray(ch.dislikedGifts) ? ch.dislikedGifts : [];
+  const all = giftList();
+  const fav = favIds.map(giftById).find(Boolean) || all[0] || { id: 'rose', name: '玫瑰花束' };
+  const disliked = dislikedIds.map(giftById).find(Boolean)
+    || all.find((g) => g.id !== fav.id && !favIds.includes(g.id)) || { id: 'mystery_box', name: '神秘盒子' };
+  const neutral = all.find((g) => g.id !== fav.id && g.id !== disliked.id && !favIds.includes(g.id) && !dislikedIds.includes(g.id))
+    || all.find((g) => g.id !== fav.id && g.id !== disliked.id)
+    || { id: 'book', name: '精装书' };
+  const picks = [fav, neutral, disliked].filter((g, i, a) => g && a.findIndex((x) => x.id === g.id) === i)
+    .map((g) => ({ ...g }));
+  while (picks.length < 3) picks.push({ id: `gift_${picks.length}`, name: '小礼物' });
+  return deterministicRotate(picks.slice(0, 3), `${heroineId}:${state.week}:${state.seed ?? ''}`);
+}
+
+function computeV2WeeklyOffers(state, triggeredScenes, notes) {
+  state.pendingMiniGame = null;
+  state.walkHomeOffer = null;
+  state.birthdayOffer = null;
+  if (state.week >= TOTAL_WEEKS) return;
+  const cal = getCalendarInfo(state.week);
+  const weekEvents = seasonalEventsForWeek(state.week);
+  const isExamWeek = weekEvents.some((e) => e.key === 'exam');
+  const isSportsWeek = weekEvents.some((e) => e.key === 'sports_festival');
+
+  // Sports Festival mini-game hook (May W3 = sports_festival weeks).
+  if (isSportsWeek) {
+    state.pendingMiniGame = { type: 'sports_dash', year: cal.year };
+    if (SPORTS_DASH_SCRIPTS?.intro) {
+      const intro = formatScene(
+        resolveHeroineScene(SPORTS_DASH_SCRIPTS.intro, state, null, 'sports_dash_intro'),
+        state, { eventKey: 'sports_dash_intro', week: state.week, year: cal.year },
+      );
+      triggeredScenes.push(intro);
+      unlockSceneGallery(state, intro);
+    }
+    notes.push('体育祭短跑小游戏即将开始！');
+  }
+
+  // Birthdays: first met heroine whose birthdayWeek matches this week.
+  for (const id of VISIBLE_HEROINES) {
+    const rec = state.heroines[id];
+    const bw = CHARACTERS?.[id]?.birthdayWeek;
+    if (!rec?.met || !bw) continue;
+    if (bw.month === cal.month && bw.weekOfMonth === cal.weekOfMonth) {
+      state.birthdayOffer = { heroineId: id, choices: birthdayChoicesFor(state, id) };
+      const introEntry = BIRTHDAY_SCENES?.[id]?.intro;
+      if (introEntry) {
+        const lines = linesFromEntry(introEntry, state, id);
+        if (lines.length) state.birthdayOffer.introLines = lines;
+      }
+      notes.push(`这周是${CHARACTERS?.[id]?.name || id}的生日。`);
+      break;
+    }
+  }
+
+  // After-school walk-home: ~18% on normal non-exam weeks.
+  const metIds = VISIBLE_HEROINES.filter((id) => state.heroines[id]?.met);
+  if (!isExamWeek && metIds.length) {
+    if (nextRandom(state) < 0.18) {
+      const heroineId = metIds[Math.floor(nextRandom(state) * metIds.length) % metIds.length];
+      const inviteLines = linesFromEntry(
+        WALK_HOME_SCRIPTS?.[heroineId]?.invite, state, heroineId,
+        '放学路上，要不要一起走？',
+      );
+      state.walkHomeOffer = { heroineId, inviteLines };
+      notes.push('放学时，校门口有个熟悉的身影。');
+    }
+  }
+
+  // Sunday incoming call: ~20% when a heroine is close and no date booked.
+  state.incomingCall = null;
+  if (!state.scheduledDate) {
+    const eligible = VISIBLE_HEROINES.filter((id) => state.heroines[id]?.met && state.heroines[id].affection >= 55);
+    if (eligible.length && nextRandom(state) < 0.20) {
+      const heroineId = eligible[Math.floor(nextRandom(state) * eligible.length) % eligible.length];
+      const ch = CHARACTERS?.[heroineId] || {};
+      const favLoc = Array.isArray(ch.favLocations) && ch.favLocations.length ? ch.favLocations[0] : 'park';
+      const locationId = DATE_LOCATIONS.includes(favLoc) ? favLoc : 'park';
+      state.incomingCall = {
+        heroineId, locationId,
+        introLines: linesFromEntry(INCOMING_CALLS?.[heroineId]?.intro, state, heroineId, '周末要一起出去吗？'),
+      };
+      notes.push(`${ch.name || heroineId}打来了电话。`);
+    }
+  }
+}
 
 export function executeWeeklyAction(state, actionId) {
   ensureState(state);
@@ -714,6 +1047,7 @@ export function executeWeeklyAction(state, actionId) {
     return {
       state, outcome: 'success', deltas: {}, logText: '毕业之日已经到来。',
       triggeredScenes: [], scheduledDateToday, isGraduation: true,
+      pendingMiniGame: null, walkHomeOffer: null, birthdayOffer: null, incomingCall: null,
     };
   }
 
@@ -769,6 +1103,8 @@ export function executeWeeklyAction(state, actionId) {
   notes.push(...updateBombs(state, { allowExplode: true, triggeredScenes, deltas }));
   checkIntroductions(state, triggeredScenes, notes);
   checkSeasonalEvents(state, triggeredScenes, notes, deltas);
+  computeV2WeeklyOffers(state, triggeredScenes, notes);
+  checkAllSignatureCGs(state, triggeredScenes);
   checkHarukaAct(state, actionId, triggeredScenes, notes);
 
   const isGraduation = state.week >= TOTAL_WEEKS;
@@ -788,6 +1124,12 @@ export function executeWeeklyAction(state, actionId) {
     triggeredScenes,
     scheduledDateToday: state.scheduledDate ? { ...state.scheduledDate } : scheduledDateToday,
     isGraduation,
+    pendingMiniGame: state.pendingMiniGame ? { ...state.pendingMiniGame } : null,
+    walkHomeOffer: state.walkHomeOffer
+      ? { ...state.walkHomeOffer, inviteLines: state.walkHomeOffer.inviteLines ? [...state.walkHomeOffer.inviteLines] : state.walkHomeOffer.inviteLines } : null,
+    birthdayOffer: state.birthdayOffer
+      ? { ...state.birthdayOffer, choices: state.birthdayOffer.choices ? state.birthdayOffer.choices.map((c) => ({ ...c })) : state.birthdayOffer.choices } : null,
+    incomingCall: state.incomingCall ? { ...state.incomingCall } : null,
   };
 }
 
@@ -921,20 +1263,22 @@ export function startScheduledDate(state) {
         lines: [{ speaker: '旁白', charId: null, text: '这周还没有约任何人出门。' }],
       },
       heroineId: null, locationId: null, bombDefused: false,
+      tier: 'friendly', dateTier: 'friendly', postDateWalkAvailable: false, delinquentEncounter: false,
     };
   }
   const { heroineId, locationId } = scheduled;
   const rec = state.heroines[heroineId];
-  refreshBombFields(rec, state.week);
+  if (rec) refreshBombFields(rec, state.week);
   const hadBomb = Boolean(rec && (rec.bombState !== 'none' || rec.bombTimer > 0));
   const bombDefused = hadBomb;
+  const affectionBefore = rec ? rec.affection : 0;
 
-  const rawScene = resolveSceneEntry(
-    DATE_SCENES?.[heroineId]?.[locationId],
-    { state, heroineId, locationId, week: state.week },
-    `date_${heroineId}_${locationId}`,
-  );
-  const scene = formatScene(rawScene, state, { heroineId, locationId, dateLocation: locationId });
+  const { scene: rawScene, tier } = selectDateScene(state, heroineId, locationId);
+  const scene = formatScene(rawScene, state, {
+    heroineId, locationId, dateLocation: locationId, outfit: 'casual', tier,
+  });
+  scene.meta.outfit = 'casual';
+  scene.meta.tier = tier;
 
   if (rec) {
     const ch = CHARACTERS?.[heroineId] || {};
@@ -946,16 +1290,183 @@ export function startScheduledDate(state) {
   }
 
   let defusedLines = [];
-  if (bombDefused && Array.isArray(BOMB_SCRIPTS?.defused?.[heroineId])) {
-    defusedLines = formatLines(BOMB_SCRIPTS.defused[heroineId], state);
+  if (bombDefused) {
+    const d = linesFromEntry(BOMB_SCRIPTS?.defused?.[heroineId], state, heroineId);
+    if (d.length) defusedLines = d;
   }
 
-  state.lastDateContext = { heroineId, locationId, sceneId: scene.id, week: state.week };
+  // Post-date walk-home is always offered; delinquent battle rolls ~22%
+  // on non-campus dates when she already cares (affection >= 30).
+  const postDateWalkAvailable = true;
+  const delinquentEncounter = Boolean(
+    rec && locationId !== 'campus' && affectionBefore >= 30 && nextRandom(state) < 0.22,
+  );
+  state.postDateWalkAvailable = postDateWalkAvailable;
+  state.delinquentEncounter = delinquentEncounter;
+
+  state.lastDateContext = {
+    heroineId, locationId, sceneId: scene.id, week: state.week, tier,
+    postDateWalkAvailable, delinquentEncounter,
+  };
   state.scheduledDate = null;
   state.scheduled = null;
   unlockSceneGallery(state, scene);
 
-  return { scene, heroineId, locationId, bombDefused, defusedLines };
+  return {
+    scene, heroineId, locationId, bombDefused, defusedLines,
+    tier, dateTier: tier, postDateWalkAvailable, delinquentEncounter,
+  };
+}
+
+// --- V2 resolvers -----------------------------------------------------------
+
+function withProps(lines, props) {
+  const arr = Array.isArray(lines) ? lines : [];
+  Object.assign(arr, props);
+  return arr;
+}
+
+export function resolvePostDateWalk(state, heroineId, accept) {
+  ensureState(state);
+  const id = heroineId || state.lastDateContext?.heroineId || null;
+  const scripts = id ? POST_DATE_WALK?.[id] : null;
+  state.postDateWalkAvailable = false;
+  if (!id || !state.heroines[id]) {
+    return withProps([], { accepted: false, deltas: { affection: 0, heartbeat: 0 } });
+  }
+  if (!accept) {
+    const lines = linesFromEntry(scripts?.noLines || scripts?.decline, state, id, '那……下次见。');
+    return withProps(lines, { accepted: false, deltas: { affection: 0, heartbeat: 0 } });
+  }
+  const applied = applyHeroineDeltas(state, id, 5, 8);
+  resetBombContact(state.heroines[id], state.week);
+  // prompt lines precede the accepted walk lines when data provides them.
+  const yes = linesFromEntry(scripts?.yesLines || scripts?.accept, state, id, '嗯，一起走回去吧。');
+  const lines = scripts?.prompt ? [...linesFromEntry(scripts.prompt, state, id), ...yes] : yes;
+  const deltas = { affection: applied.affection, heartbeat: applied.heartbeat, affectionDelta: applied.affection, heartbeatDelta: applied.heartbeat };
+  return withProps(lines, { accepted: true, deltas, lines: [...lines] });
+}
+
+export function resolveDelinquentBattle(state, heroineId, outcome) {
+  ensureState(state);
+  const opts = outcome && typeof outcome === 'object' ? outcome : { won: Boolean(outcome) };
+  const won = Boolean(opts.won);
+  const id = heroineId || state.lastDateContext?.heroineId || 'shion';
+  state.delinquentEncounter = false;
+  let deltas = { affection: 0, heartbeat: 0, stress: 0, statDelta: {} };
+  let raw;
+  if (won) {
+    const aff = state.heroines[id] ? applyHeroineDeltas(state, id, 12, 18) : { affection: 0, heartbeat: 0 };
+    const stats = applyStatDeltas(state, { guts: 6 });
+    if (state.heroines[id]) resetBombContact(state.heroines[id], state.week);
+    deltas = { affection: aff.affection, heartbeat: aff.heartbeat, affectionDelta: aff.affection, heartbeatDelta: aff.heartbeat, stress: 0, statDelta: { ...stats }, ...stats };
+    raw = DELINQUENT_BATTLE_SCRIPTS?.win;
+  } else {
+    const aff = state.heroines[id] ? applyHeroineDeltas(state, id, 8, 0) : { affection: 0, heartbeat: 0 };
+    const stats = applyStatDeltas(state, { stress: 12 });
+    deltas = { affection: aff.affection, heartbeat: aff.heartbeat, affectionDelta: aff.affection, heartbeatDelta: 0, stress: stats.stress || 0, stressDelta: stats.stress || 0, statDelta: { ...stats }, ...stats };
+    raw = DELINQUENT_BATTLE_SCRIPTS?.loseInfirmary || DELINQUENT_BATTLE_SCRIPTS?.lose;
+  }
+  state.lastDelinquentBattle = { heroineId: id, won, hpRemaining: typeof opts.hpRemaining === 'number' ? opts.hpRemaining : null, week: state.week };
+  const scene = formatScene(
+    resolveHeroineScene(raw, state, id, won ? `delinquent_win_${id}` : `delinquent_lose_${id}`),
+    state, { eventKey: won ? 'delinquent_win' : 'delinquent_lose', heroineId: id },
+  );
+  unlockSceneGallery(state, scene);
+  scene.deltas = deltas;
+  scene.won = won;
+  return scene;
+}
+
+export function resolveSportsDash(state, result) {
+  ensureState(state);
+  const rankRaw = Number(result?.rank);
+  const rank = [1, 2, 3].includes(rankRaw) ? rankRaw : 3;
+  const score = typeof result?.score === 'number' ? result.score : 0;
+  const statTable = { 1: { sports: 8, guts: 5, charm: 3 }, 2: { sports: 5, guts: 3, charm: 1 }, 3: { sports: 3, guts: 2 } };
+  const heroTable = { 1: [6, 4], 2: [4, 2], 3: [2, 1] };
+  const stats = applyStatDeltas(state, statTable[rank]);
+  const [affGain, hbGain] = heroTable[rank];
+  for (const id of VISIBLE_HEROINES) {
+    if (state.heroines[id]?.met) {
+      applyHeroineDeltas(state, id, affGain, hbGain);
+      resetBombContact(state.heroines[id], state.week);
+    }
+  }
+  state.pendingMiniGame = null;
+  state.lastSportsDash = { rank, score, week: state.week };
+  const scene = formatScene(
+    resolveHeroineScene(SPORTS_DASH_SCRIPTS?.[`rank${rank}`], state, null, `sports_dash_rank${rank}`),
+    state, { eventKey: `sports_dash_rank${rank}`, rank, score },
+  );
+  unlockSceneGallery(state, scene);
+  scene.deltas = { statDelta: { ...stats }, ...stats, affection: affGain, heartbeat: hbGain };
+  scene.rank = rank; scene.score = score;
+  return scene;
+}
+
+export function resolveWalkHome(state, heroineId, invite) {
+  ensureState(state);
+  const id = heroineId || state.walkHomeOffer?.heroineId || null;
+  const noResult = { accepted: false, lines: [], deltas: { affection: 0, heartbeat: 0, affectionDelta: 0, heartbeatDelta: 0 } };
+  if (!id || !state.heroines[id]) { state.walkHomeOffer = null; return noResult; }
+  const rec = state.heroines[id];
+  const scripts = WALK_HOME_SCRIPTS?.[id] || {};
+  state.walkHomeOffer = null;
+  if (!invite) {
+    return { accepted: false, lines: linesFromEntry(scripts.decline, state, id, '那明天见啦。'), deltas: { ...noResult.deltas } };
+  }
+  const accepted = Boolean(rec.met && rec.affection >= 15);
+  if (!accepted) {
+    return { accepted: false, lines: linesFromEntry(scripts.decline, state, id, '啊……我还有点事，先走啦。'), deltas: { ...noResult.deltas } };
+  }
+  const entry = rec.affection >= 40 ? (scripts.accept || scripts.shyAccept) : (scripts.shyAccept || scripts.accept);
+  const applied = applyHeroineDeltas(state, id, 3, 4);
+  resetBombContact(rec, state.week);
+  const deltas = { affection: applied.affection, heartbeat: applied.heartbeat, affectionDelta: applied.affection, heartbeatDelta: applied.heartbeat };
+  return { accepted: true, lines: linesFromEntry(entry, state, id, '嗯……一起走吧。'), deltas };
+}
+
+export function resolveBirthdayGift(state, heroineId, giftId) {
+  ensureState(state);
+  const id = heroineId || state.birthdayOffer?.heroineId || null;
+  const empty = { tier: 'ok', lines: [], deltas: { affection: 0, heartbeat: 0, affectionDelta: 0, heartbeatDelta: 0 } };
+  if (!id || !state.heroines[id]) { state.birthdayOffer = null; return empty; }
+  const ch = CHARACTERS?.[id] || {};
+  const fav = Array.isArray(ch.favGifts) && ch.favGifts.includes(giftId);
+  const disliked = Array.isArray(ch.dislikedGifts) && ch.dislikedGifts.includes(giftId);
+  const tier = fav ? 'great' : disliked ? 'awkward' : 'ok';
+  const gains = { great: [14, 10], ok: [6, 4], awkward: [-4, -3] }[tier];
+  const applied = applyHeroineDeltas(state, id, gains[0], gains[1]);
+  resetBombContact(state.heroines[id], state.week);
+  if (state.birthdayOffer?.heroineId === id) state.birthdayOffer = null;
+  const entry = BIRTHDAY_SCENES?.[id]?.[tier] || BIRTHDAY_SCENES?.[id]?.ok;
+  const lines = linesFromEntry(entry, state, id, tier === 'great' ? '好喜欢，谢谢你！' : tier === 'awkward' ? '啊……谢谢。' : '谢谢你，我很开心。');
+  const deltas = { affection: applied.affection, heartbeat: applied.heartbeat, affectionDelta: applied.affection, heartbeatDelta: applied.heartbeat };
+  return { tier, lines, deltas, giftId, heroineId: id };
+}
+
+export function resolveIncomingCall(state, accept) {
+  ensureState(state);
+  const call = state.incomingCall;
+  if (!call || typeof call !== 'object' || !call.heroineId) {
+    return withProps([], { accepted: false, lines: [], scheduled: null });
+  }
+  const { heroineId, locationId } = call;
+  const scripts = INCOMING_CALLS?.[heroineId] || {};
+  state.incomingCall = null;
+  if (!accept) {
+    const applied = state.heroines[heroineId] ? applyHeroineDeltas(state, heroineId, -2, 0) : { affection: 0, heartbeat: 0 };
+    const lines = linesFromEntry(scripts.declineReply || scripts.decline, state, heroineId, '这样啊……那下次吧。');
+    const deltas = { affection: applied.affection, heartbeat: 0, affectionDelta: applied.affection, heartbeatDelta: 0 };
+    return withProps(lines, { accepted: false, lines: [...lines], scheduled: null, deltas });
+  }
+  const scheduled = { heroineId, locationId: locationId || 'park', week: state.week };
+  state.scheduledDate = scheduled;
+  state.scheduled = scheduled;
+  if (state.heroines[heroineId]) state.heroines[heroineId].lastPhoneWeek = state.week;
+  const lines = linesFromEntry(scripts.acceptReply || scripts.accept, state, heroineId, '真的吗？那周日见！');
+  return withProps(lines, { accepted: true, lines: [...lines], scheduled: { ...scheduled }, deltas: { affection: 0, heartbeat: 0 } });
 }
 
 // ---------------------------------------------------------------------------
@@ -981,6 +1492,9 @@ function heroineFromScene(state, scene) {
       for (const loc of Object.keys(byLoc)) {
         const s = byLoc[loc];
         if (s && typeof s === 'object' && s.id === scene.id) return hid;
+        if (s && typeof s === 'object' && (s.friendly || s.heartbeat)) {
+          if (s.friendly?.id === scene.id || s.heartbeat?.id === scene.id) return hid;
+        }
       }
     }
   }
@@ -1094,13 +1608,15 @@ export function resolveGraduation(state) {
     || state.haruka.promise || state.haruka.harukaPromise || state.harukaPromise,
   );
 
+  const actsLength = Array.isArray(HARUKA_ACTS) ? HARUKA_ACTS.length : 0;
+  const promiseActThreshold = Math.min(11, actsLength || 11);
   let endingId;
-  if (promise && actIndex >= 7) {
-    endingId = 'haruka'; // Explicit Act-8 wait-for-her true route.
+  if (promise && actIndex >= promiseActThreshold) {
+    endingId = 'haruka'; // 12-act promise route (Act 12 Sakura Tree promise).
   } else if (winner) {
     endingId = winner;
-  } else if (actIndex >= 5) {
-    endingId = 'haruka'; // Hidden secret-crush Legendary Sakura Tree ending.
+  } else if (actIndex >= 7) {
+    endingId = 'haruka'; // No visible confession + deep secret-crush route.
   } else {
     endingId = 'solo';
   }
@@ -1117,8 +1633,8 @@ export function resolveGraduation(state) {
       ...raw,
       id: endingId,
       heroineId: endingId === 'solo' ? null : endingId,
-      cg: raw.cg || 'cg_confession_tree',
-      scene: formatScene(resolveSceneEntry(raw.scene, { state, endingId }, `ending_${endingId}`), state, { endingId }),
+      cg: raw.cg || (endingId === 'shion' ? 'cg_shion_confession' : endingId === 'haruka' ? 'cg_haruka_confession' : 'cg_confession_tree'),
+      scene: formatScene(resolveSceneEntry(raw.scene || (Array.isArray(raw.lines) ? raw : undefined), { state, endingId }, `ending_${endingId}`), state, { endingId }),
     };
   } else {
     ending = {
@@ -1138,6 +1654,7 @@ export function resolveGraduation(state) {
   state.ending = ending;
   unlockInState(state, endingId);
   unlockInState(state, `ending_${endingId}`);
+  unlockInState(state, ending.cg || 'cg_confession_tree');
   unlockInState(state, 'cg_confession_tree');
   if (Array.isArray(GALLERY_META)) {
     for (const item of GALLERY_META) {
@@ -1167,8 +1684,7 @@ export function getGalleryStatus() {
   const base = Array.isArray(GALLERY_META) && GALLERY_META.length
     ? GALLERY_META
     : [
-      { id: 'cg_haruka_hallway', type: 'cg', title: '走廊的偶遇', image: CG_PATHS.cg_haruka_hallway, desc: '' },
-      { id: 'cg_confession_tree', type: 'cg', title: '传说之樱', image: CG_PATHS.cg_confession_tree, desc: '' },
+      ...Object.entries(CG_PATHS).map(([id, image]) => ({ id, type: 'cg', title: id, image, desc: '' })),
       ...[...VISIBLE_HEROINES, 'haruka', 'solo'].map((id) => ({
         id: `ending_${id}`, type: 'ending', title: `结局 · ${id}`, image: CG_PATHS.cg_confession_tree, desc: '',
       })),
