@@ -1,0 +1,53 @@
+{
+  "characters": {
+    "shion": {
+      "normal": "assets/characters/shion_normal.webp",
+      "happy": "assets/characters/shion_happy.webp",
+      "blush": "assets/characters/shion_blush.webp",
+      "sad": "assets/characters/shion_sad.webp"
+    },
+    "hina": {
+      "normal": "assets/characters/hina_normal.webp",
+      "happy": "assets/characters/hina_happy.webp",
+      "blush": "assets/characters/hina_blush.webp",
+      "sad": "assets/characters/hina_sad.webp"
+    },
+    "kanade": {
+      "normal": "assets/characters/kanade_normal.webp",
+      "happy": "assets/characters/kanade_happy.webp",
+      "blush": "assets/characters/kanade_blush.webp",
+      "sad": "assets/characters/kanade_sad.webp"
+    },
+    "reina": {
+      "normal": "assets/characters/reina_normal.webp",
+      "happy": "assets/characters/reina_happy.webp",
+      "blush": "assets/characters/reina_blush.webp",
+      "sad": "assets/characters/reina_sad.webp"
+    },
+    "haruka": {
+      "normal": "assets/characters/haruka_normal.webp",
+      "happy": "assets/characters/haruka_happy.webp",
+      "blush": "assets/characters/haruka_blush.webp",
+      "sad": "assets/characters/haruka_sad.webp"
+    },
+    "kenta": {
+      "normal": "assets/characters/kenta_normal.webp"
+    }
+  },
+  "backgrounds": {
+    "bg_title_tree": "assets/backgrounds/bg_title_tree.webp",
+    "bg_campus_spring": "assets/backgrounds/bg_campus_spring.webp",
+    "bg_classroom": "assets/backgrounds/bg_classroom.webp",
+    "bg_bedroom": "assets/backgrounds/bg_bedroom.webp",
+    "bg_campus_autumn": "assets/backgrounds/bg_campus_autumn.webp",
+    "bg_campus_winter": "assets/backgrounds/bg_campus_winter.webp",
+    "bg_park_date": "assets/backgrounds/bg_park_date.webp",
+    "bg_seaside_sunset": "assets/backgrounds/bg_seaside_sunset.webp",
+    "bg_amusement_park": "assets/backgrounds/bg_amusement_park.webp",
+    "bg_shrine_winter": "assets/backgrounds/bg_shrine_winter.webp"
+  },
+  "cg": {
+    "cg_haruka_hallway": "assets/cg/cg_haruka_hallway.webp",
+    "cg_confession_tree": "assets/cg/cg_confession_tree.webp"
+  }
+}

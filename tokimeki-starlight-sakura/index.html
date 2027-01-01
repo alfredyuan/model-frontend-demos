@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#fdf7f0" />
+  <title>星樱回忆 · 三年之约 | Starlight Sakura 1996–1999</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='45%25' r='55%25'%3E%3Cstop offset='0%25' stop-color='%23ffe9f0'/%3E%3Cstop offset='100%25' stop-color='%23e86f8c'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg transform='translate(32 32)'%3E%3Cpath d='M0-4 C-7-12 -10-24 0-28 C2-24 0-22 0-22 C0-22 -2-24 0-28 C10-24 7-12 0-4Z' fill='url(%23g)'/%3E%3Cpath d='M0-4 C-7-12 -10-24 0-28 C10-24 7-12 0-4Z' fill='url(%23g)' transform='rotate(72)'/%3E%3Cpath d='M0-4 C-7-12 -10-24 0-28 C10-24 7-12 0-4Z' fill='url(%23g)' transform='rotate(144)'/%3E%3Cpath d='M0-4 C-7-12 -10-24 0-28 C10-24 7-12 0-4Z' fill='url(%23g)' transform='rotate(216)'/%3E%3Cpath d='M0-4 C-7-12 -10-24 0-28 C10-24 7-12 0-4Z' fill='url(%23g)' transform='rotate(288)'/%3E%3Ccircle r='5' fill='%23d99b43'/%3E%3Ccircle r='2.2' fill='%23fff6e0'/%3E%3C/g%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- Atmospheric Sakura / Seasonal Particle Canvas -->
+    <canvas id="sakura-canvas" class="sakura-canvas" aria-hidden="true"></canvas>
+
+    <!-- =========================================================
+         SCREEN 1: TITLE SCREEN
+         ========================================================= -->
+    <section id="screen-title" class="screen screen-title active" aria-label="标题画面">
+      <div class="title-bg" style="background-image: url('./assets/backgrounds/bg_title_tree.webp');"></div>
+      <div class="title-vignette"></div>
+
+      <header class="title-topbar">
+        <span class="title-era-badge">✿ 1996.04 — 1999.03 · 星樱学园</span>
+        <button id="btn-title-mute" class="icon-pill-btn" type="button" aria-label="切换音乐静音">
+          <span class="mute-icon">🔊</span>
+          <span class="mute-label">音乐开</span>
+        </button>
+      </header>
+
+      <main class="title-hero">
+        <div class="title-card">
+          <p class="title-kicker">TOKIMEKI HOMAGE · 三年青春恋爱养成</p>
+          <h1 class="title-main">星樱回忆 <span class="title-dot">·</span> 三年之约</h1>
+          <p class="title-en">STARLIGHT SAKURA · 1996–1999</p>
+          <div class="title-divider" aria-hidden="true"><span>❀</span></div>
+          <p class="title-tagline">在传说之樱树下，书写属于你的三年心动与羁绊。</p>
+
+          <nav class="title-actions" aria-label="主菜单">
+            <button id="btn-new-game" class="btn btn-primary btn-lg" type="button">
+              <span class="btn-ornament">✿</span>
+              <span>开始新的三年</span>
+            </button>
+
+            <button id="btn-continue" class="btn btn-secondary btn-lg" type="button" disabled>
+              <span class="btn-ornament">📖</span>
+              <span id="btn-continue-label">继续回忆</span>
+              <span id="btn-continue-meta" class="btn-sub-meta">暂无存档</span>
+            </button>
+
+            <div class="title-actions-row">
+              <button id="btn-title-import" class="btn btn-ghost" type="button">
+                <span>📥 导入存档码</span>
+              </button>
+              <button id="btn-title-gallery" class="btn btn-ghost" type="button">
+                <span>🖼️ 回想画廊</span>
+                <span id="title-gallery-count" class="mini-pill">0/8</span>
+              </button>
+            </div>
+          </nav>
+        </div>
+      </main>
+
+      <footer class="title-footer">
+        <span>致敬 1996 经典校园恋爱模拟 · 全本地离线运行 · 自动存档</span>
+      </footer>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 2: NEW GAME SETUP SCREEN
+         ========================================================= -->
+    <section id="screen-setup" class="screen screen-setup" aria-label="新生入学登记" hidden>
+      <div class="setup-bg" style="background-image: url('./assets/backgrounds/bg_campus_spring.webp');"></div>
+      <div class="setup-vignette"></div>
+
+      <main class="setup-container">
+        <div class="parchment-card setup-card">
+          <div class="setup-header">
+            <span class="setup-stamp">星樱学园 · 1996年度</span>
+            <h2 class="setup-title">新生入学登记卡</h2>
+            <p class="setup-subtitle">四月的樱花大道就在前方，先写下你的名字与社团志愿吧。</p>
+          </div>
+
+          <form id="setup-form" class="setup-form" novalidate>
+            <div class="form-group">
+              <label for="input-player-name" class="form-label">你的姓名</label>
+              <input
+                id="input-player-name"
+                class="form-input"
+                type="text"
+                value="林 悠真"
+                maxlength="12"
+                placeholder="请输入姓名（默认：林 悠真）"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="form-group">
+              <span class="form-label">血型性格倾向</span>
+              <div id="blood-type-group" class="pill-group" role="radiogroup" aria-label="血型选择">
+                <button type="button" class="select-pill" data-blood="A" aria-pressed="false">
+                  <strong>A型</strong><small>细致沉稳 · 文理偏高</small>
+                </button>
+                <button type="button" class="select-pill" data-blood="B" aria-pressed="false">
+                  <strong>B型</strong><small>灵动率真 · 艺容突出</small>
+                </button>
+                <button type="button" class="select-pill active" data-blood="O" aria-pressed="true">
+                  <strong>O型</strong><small>开朗均衡 · 根性稳健</small>
+                </button>
+                <button type="button" class="select-pill" data-blood="AB" aria-pressed="false">
+                  <strong>AB型</strong><small>优雅博学 · 艺杂兼修</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <span class="form-label">选择加入社团</span>
+              <div id="club-grid" class="club-grid" role="radiogroup" aria-label="社团选择">
+                <button type="button" class="club-card active" data-club="literature" aria-pressed="true">
+                  <span class="club-icon">📚</span>
+                  <div class="club-info">
+                    <strong>文学社</strong>
+                    <span>文科 + 艺术加成 · 易结识文艺少女</span>
+                  </div>
+                </button>
+                <button type="button" class="club-card" data-club="science" aria-pressed="false">
+                  <span class="club-icon">🔬</span>
+                  <div class="club-info">
+                    <strong>科学社</strong>
+                    <span>理科 + 杂学加成 · 期中大考利器</span>
+                  </div>
+                </button>
+                <button type="button" class="club-card" data-club="art" aria-pressed="false">
+                  <span class="club-icon">🎨</span>
+                  <div class="club-info">
+                    <strong>美术社</strong>
+                    <span>艺术 + 容姿加成 · 易结识时尚少女</span>
+                  </div>
+                </button>
+                <button type="button" class="club-card" data-club="track" aria-pressed="false">
+                  <span class="club-icon">🏃</span>
+                  <div class="club-info">
+                    <strong>田径社</strong>
+                    <span>运动 + 根性加成 · 易结识社团经理</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <div class="setup-footer">
+              <button id="btn-setup-back" class="btn btn-ghost" type="button">← 返回标题</button>
+              <button id="btn-setup-start" class="btn btn-primary btn-lg" type="submit">踏入星樱学园 →</button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 3: WEEKLY HUB SCREEN
+         ========================================================= -->
+    <section id="screen-hub" class="screen screen-hub" aria-label="每周日程主界面" hidden>
+      <!-- Dual-layer smooth crossfading hub background -->
+      <div class="bg-stage" aria-hidden="true">
+        <div id="hub-bg-a" class="bg-layer active"></div>
+        <div id="hub-bg-b" class="bg-layer"></div>
+        <div class="hub-vignette"></div>
+      </div>
+
+      <!-- Top HUD Bar -->
+      <header class="hub-hud">
+        <div class="hud-left">
+          <div class="calendar-badge">
+            <span id="hud-calendar-label" class="calendar-text">1996年 4月 第1周 · 1年级</span>
+            <span id="hud-season-tag" class="season-tag season-spring">🌸 春</span>
+          </div>
+          <div class="progress-wrap" aria-label="三年进度">
+            <div class="progress-meta">
+              <span id="hud-week-counter">Week 1 / 144</span>
+              <span id="hud-progress-pct">1%</span>
+            </div>
+            <div class="progress-track">
+              <div id="hud-progress-fill" class="progress-fill" style="width: 1%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button id="hud-bomb-alert" class="bomb-alert-pill" type="button" hidden>
+            <span class="bomb-emoji">💣</span>
+            <span id="hud-bomb-text">炸弹预警</span>
+          </button>
+
+          <div class="hud-tools">
+            <button id="btn-hub-backdrop" class="hud-tool-btn" type="button" title="切换卧室/校园背景">
+              <span id="hub-backdrop-icon">🏠</span>
+            </button>
+            <button id="btn-hub-mute" class="hud-tool-btn" type="button" title="切换声音">
+              <span class="mute-icon">🔊</span>
+            </button>
+            <button id="btn-hub-save" class="hud-tool-btn" type="button" title="存档与导出存档码">💾</button>
+            <button id="btn-hub-gallery" class="hud-tool-btn" type="button" title="回想画廊">🖼️</button>
+            <button id="btn-hub-title" class="hud-tool-btn" type="button" title="返回标题">↩</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Hub Main Two-Column Content -->
+      <main class="hub-main">
+        <!-- Left / Top Panel: Player Profile & 9 Stats -->
+        <aside class="parchment-panel hub-stats-panel" aria-label="主角属性面板">
+          <div class="player-strip">
+            <div class="player-identity">
+              <h2 id="hub-player-name" class="player-name">林 悠真</h2>
+              <div class="player-tags">
+                <span id="hub-player-club" class="tag-chip">文学社</span>
+                <span id="hub-player-blood" class="tag-chip tag-soft">O型</span>
+              </div>
+            </div>
+            <div id="hub-met-avatars" class="met-avatars" aria-label="已结识角色"></div>
+          </div>
+
+          <!-- Active Scheduled Date Pill -->
+          <div id="hub-date-reminder" class="date-reminder-pill" hidden>
+            <span class="reminder-icon">💌</span>
+            <span id="hub-date-reminder-text">已预约约会</span>
+          </div>
+
+          <!-- 8 Growth Stats Compact Grid -->
+          <div id="hub-stats-grid" class="stats-grid"></div>
+
+          <!-- Prominent Stress Gauge -->
+          <div class="stress-box">
+            <div class="stress-header">
+              <span class="stress-label">压力值 <small id="hub-stress-hint">良好</small></span>
+              <span id="hub-stress-val" class="stress-val">0 / 100</span>
+            </div>
+            <div class="stress-track">
+              <div id="hub-stress-fill" class="stress-fill" style="width: 0%;"></div>
+              <div class="stress-threshold" title="疲劳警告线 (85)"></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right / Main Panel: Weekly Commands + Outcome Feedback + Sunday Dock -->
+        <section class="hub-command-area" aria-label="每周排程与假日社交">
+          <!-- Outcome Banner & Floating Stat Deltas -->
+          <div id="hub-outcome-banner" class="outcome-banner">
+            <div class="outcome-left">
+              <span id="hub-outcome-badge" class="outcome-badge">新学期</span>
+              <p id="hub-outcome-text" class="outcome-text">星樱学园的三年时光正式启程，选择本周的努力方向吧！</p>
+            </div>
+            <div id="hub-delta-pills" class="delta-pills" aria-live="polite"></div>
+          </div>
+
+          <!-- 2x4 (Desktop) / 2x4 Compact (Mobile) Weekly Command Cards -->
+          <div class="parchment-panel command-deck">
+            <div class="panel-heading">
+              <h3>周一至周六 · 每周指令</h3>
+              <span class="panel-hint">点击执行一周行程</span>
+            </div>
+            <div id="hub-actions-grid" class="actions-grid"></div>
+          </div>
+
+          <!-- Sunday / Social Dock -->
+          <div class="parchment-panel sunday-dock" aria-label="周日与社交行动">
+            <div class="panel-heading">
+              <h3>周日 · 电话与约会</h3>
+              <span id="sunday-status-hint" class="panel-hint">随时可致电情报或预约约会</span>
+            </div>
+            <div class="sunday-buttons">
+              <button id="btn-call-kenta" class="btn btn-phone" type="button">
+                <span class="sunday-btn-icon">📞</span>
+                <span class="sunday-btn-copy">
+                  <strong>致电早川健太</strong>
+                  <small>情报 / 炸弹雷达</small>
+                </span>
+                <span id="kenta-btn-badge" class="btn-alert-dot" hidden>!</span>
+              </button>
+
+              <button id="btn-book-date" class="btn btn-date" type="button">
+                <span id="btn-date-icon" class="sunday-btn-icon">💌</span>
+                <span class="sunday-btn-copy">
+                  <strong id="btn-date-title">预约假日约会</strong>
+                  <small id="btn-date-sub">致电已结识的女生</small>
+                </span>
+              </button>
+
+              <button id="btn-skip-sunday" class="btn btn-ghost sunday-skip-btn" type="button">
+                <span class="sunday-btn-icon">🌙</span>
+                <span class="sunday-btn-copy">
+                  <strong>跳过本周末</strong>
+                  <small>整理笔记迎新周</small>
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 4: VISUAL NOVEL STAGE SCREEN
+         ========================================================= -->
+    <section id="screen-stage" class="screen screen-stage" aria-label="剧情演出界面" hidden>
+      <!-- Dual-layer Background Crossfade -->
+      <div class="bg-stage" aria-hidden="true">
+        <div id="stage-bg-a" class="bg-layer active"></div>
+        <div id="stage-bg-b" class="bg-layer"></div>
+      </div>
+
+      <!-- Fullscreen Event CG Layer (hides standing sprite while active) -->
+      <div id="stage-cg-layer" class="stage-cg-layer" hidden>
+        <img id="stage-cg-img" class="stage-cg-img" src="" alt="事件插画" />
+      </div>
+
+      <!-- Top Stage Overlay Header -->
+      <header class="stage-topbar">
+        <div id="stage-title-ribbon" class="stage-title-ribbon">四月 · 樱花飘落的校门</div>
+        <div class="stage-tools">
+          <button id="btn-stage-backlog" class="stage-tool-btn" type="button">📜 历史记录</button>
+          <button id="btn-stage-fast" class="stage-tool-btn" type="button" aria-pressed="false">⏩ 快进</button>
+          <button id="btn-stage-mute" class="stage-tool-btn" type="button" aria-label="静音切换">
+            <span class="mute-icon">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Standing Transparent Character Sprite -->
+      <div id="stage-sprite-wrap" class="stage-sprite-wrap" aria-hidden="true">
+        <img id="stage-sprite-img" class="stage-sprite-img" src="" alt="" hidden />
+      </div>
+
+      <!-- Choice Delta Toast (Floating over stage after picking a choice) -->
+      <div id="stage-delta-toast" class="stage-delta-toast" hidden aria-live="polite"></div>
+
+      <!-- Interactive 3-Option Romantic Choices -->
+      <div id="stage-choices" class="stage-choices" hidden role="group" aria-label="剧情选项">
+        <p id="stage-choice-prompt" class="choice-prompt"></p>
+        <div id="stage-choice-list" class="choice-list"></div>
+      </div>
+
+      <!-- Classic 1996 Cream-Border Dialogue Box -->
+      <div id="stage-dialogue-box" class="dialogue-box" role="button" tabindex="0" aria-label="点击继续对话">
+        <div id="stage-speaker" class="speaker-plate" hidden>白川 诗音</div>
+        <div class="dialogue-body">
+          <p id="stage-text" class="dialogue-text"></p>
+        </div>
+        <span id="stage-next-indicator" class="next-indicator" aria-hidden="true">❀</span>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 5: GRADUATION ENDING SCREEN
+         ========================================================= -->
+    <section id="screen-ending" class="screen screen-ending" aria-label="毕业结局界面" hidden>
+      <div id="ending-bg" class="ending-bg"></div>
+      <div class="ending-vignette"></div>
+
+      <main class="ending-container">
+        <article class="parchment-card ending-card">
+          <div class="ending-header">
+            <span id="ending-badge" class="ending-badge">GRADUATION ENDING · 1999.03</span>
+            <h2 id="ending-title" class="ending-title">传说之樱下的誓言</h2>
+            <p id="ending-subtitle" class="ending-subtitle"></p>
+          </div>
+
+          <div class="ending-heroine-row" id="ending-heroine-row" hidden>
+            <img id="ending-heroine-avatar" class="ending-avatar" src="" alt="" />
+            <div class="ending-heroine-info">
+              <strong id="ending-heroine-name"></strong>
+              <span id="ending-heroine-tagline"></span>
+            </div>
+          </div>
+
+          <p id="ending-epilogue" class="ending-epilogue"></p>
+
+          <div class="ending-stats-section">
+            <h3 class="ending-stats-title">三年毕业成绩单 · <span id="ending-player-meta"></span></h3>
+            <div id="ending-stats-grid" class="ending-stats-grid"></div>
+          </div>
+
+          <div class="ending-actions">
+            <button id="btn-ending-replay" class="btn btn-secondary" type="button">🎬 重温告白剧情</button>
+            <button id="btn-ending-gallery" class="btn btn-ghost" type="button">🖼️ 回想画廊</button>
+            <button id="btn-ending-title" class="btn btn-primary" type="button">✿ 返回标题画面</button>
+          </div>
+        </article>
+      </main>
+    </section>
+
+    <!-- =========================================================
+         MODALS OVERLAY CONTAINER
+         ========================================================= -->
+    <div id="modal-backdrop" class="modal-backdrop" hidden>
+      <!-- Modal 1: Kenta Intel Phone Modal -->
+      <div id="modal-kenta" class="modal-card modal-phone" role="dialog" aria-modal="true" aria-labelledby="kenta-modal-title" hidden>
+        <div class="phone-header">
+          <div class="phone-status">
+            <span class="phone-pulse"></span>
+            <span id="kenta-modal-title">📞 正在通话中…… · 早川 健太</span>
+          </div>
+          <button class="modal-close-btn" type="button" data-close-modal aria-label="挂断电话">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="kenta-caller-strip">
+            <img class="kenta-avatar" src="./assets/characters/kenta_normal.webp" alt="早川 健太" />
+            <div class="kenta-speech">
+              <strong>早川 健太</strong>
+              <p id="kenta-intro-text">喂喂，兄弟！想打听哪位女生的近况？交给我吧！</p>
+            </div>
+          </div>
+
+          <div id="kenta-reports-list" class="intel-list"></div>
+
+          <div id="kenta-unmet-note" class="unmet-note" hidden></div>
+
+          <div id="kenta-rumor-box" class="rumor-box">
+            <div class="rumor-head">🐨 健太的校园传闻</div>
+            <p id="kenta-rumor-text"></p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" type="button" data-close-modal>挂断电话</button>
+        </div>
+      </div>
+
+      <!-- Modal 2: Date Booking Phone Modal -->
+      <div id="modal-date" class="modal-card modal-phone" role="dialog" aria-modal="true" aria-labelledby="date-modal-title" hidden>
+        <div class="phone-header">
+          <div class="phone-status">
+            <span class="phone-pulse"></span>
+            <span id="date-modal-title">📞 正在拨号…… · 预约假日约会</span>
+          </div>
+          <button class="modal-close-btn" type="button" data-close-modal aria-label="关闭">✕</button>
+        </div>
+        <div class="modal-body">
+          <!-- Step view: pick heroine + spot -->
+          <div id="date-booking-picker">
+            <div class="booking-section">
+              <h4 class="booking-label">1. 选择拨打对象（已结识的女生）</h4>
+              <div id="date-heroine-list" class="date-heroine-list"></div>
+            </div>
+
+            <div class="booking-section">
+              <h4 class="booking-label">2. 选择假日约会地点</h4>
+              <div id="date-spot-grid" class="date-spot-grid"></div>
+            </div>
+          </div>
+
+          <!-- Reply view: plays PHONE_RESPONSES immediately -->
+          <div id="date-phone-reply" class="date-phone-reply" hidden>
+            <div class="reply-caller-row">
+              <img id="date-reply-avatar" class="reply-avatar" src="" alt="" />
+              <div class="reply-bubble-wrap">
+                <div class="reply-meta">
+                  <strong id="date-reply-speaker"></strong>
+                  <span id="date-reply-badge" class="reply-status-badge"></span>
+                </div>
+                <div id="date-reply-lines" class="reply-lines"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-date-cancel" class="btn btn-ghost" type="button" data-close-modal>取消挂断</button>
+          <button id="btn-date-confirm" class="btn btn-primary" type="button">📞 拨打电话邀请</button>
+          <button id="btn-date-done" class="btn btn-primary" type="button" hidden data-close-modal>挂断电话</button>
+        </div>
+      </div>
+
+      <!-- Modal 3: Gallery Modal -->
+      <div id="modal-gallery" class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title" hidden>
+        <div class="modal-header">
+          <div>
+            <h3 id="gallery-modal-title" class="modal-title">🖼️ 回想画廊 · 记忆珍藏</h3>
+            <p id="gallery-progress-sub" class="modal-sub">已解锁 0 / 8 项珍贵回忆</p>
+          </div>
+          <button class="modal-close-btn" type="button" data-close-modal aria-label="关闭">✕</button>
+        </div>
+        <div class="modal-body">
+          <section class="gallery-section">
+            <h4 class="gallery-section-title">事件插画 CG</h4>
+            <div id="gallery-cg-grid" class="gallery-grid gallery-cg-grid"></div>
+          </section>
+          <section class="gallery-section">
+            <h4 class="gallery-section-title">毕业结局图鉴（共 6 种）</h4>
+            <div id="gallery-ending-grid" class="gallery-grid gallery-ending-grid"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Modal 4: Save / Export / Import Modal -->
+      <div id="modal-save" class="modal-card" role="dialog" aria-modal="true" aria-labelledby="save-modal-title" hidden>
+        <div class="modal-header">
+          <div>
+            <h3 id="save-modal-title" class="modal-title">💾 存档与存档码</h3>
+            <p class="modal-sub">游戏每周自动保存至本机，也可复制存档码跨设备继承。</p>
+          </div>
+          <button class="modal-close-btn" type="button" data-close-modal aria-label="关闭">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="save-tabs" role="tablist">
+            <button id="tab-save-export" class="save-tab active" type="button" role="tab" aria-selected="true">导出存档码</button>
+            <button id="tab-save-import" class="save-tab" type="button" role="tab" aria-selected="false">导入存档码</button>
+          </div>
+
+          <div id="panel-save-export" class="save-panel">
+            <label for="textarea-export-code" class="form-label">当前进度存档码</label>
+            <textarea id="textarea-export-code" class="code-textarea" rows="4" readonly></textarea>
+            <div class="save-actions-row">
+              <button id="btn-copy-code" class="btn btn-primary" type="button">📋 复制存档码</button>
+              <button id="btn-local-save" class="btn btn-secondary" type="button">💾 立即写入本地存档</button>
+            </div>
+          </div>
+
+          <div id="panel-save-import" class="save-panel" hidden>
+            <label for="textarea-import-code" class="form-label">粘贴存档码</label>
+            <textarea id="textarea-import-code" class="code-textarea" rows="4" placeholder="请在此粘贴导出的 Base64 存档码……"></textarea>
+            <div class="save-actions-row">
+              <button id="btn-apply-import" class="btn btn-primary" type="button">📥 读取并恢复进度</button>
+            </div>
+          </div>
+
+          <p id="save-feedback" class="save-feedback" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <!-- Modal 5: Dialogue Backlog Modal -->
+      <div id="modal-backlog" class="modal-card" role="dialog" aria-modal="true" aria-labelledby="backlog-modal-title" hidden>
+        <div class="modal-header">
+          <div>
+            <h3 id="backlog-modal-title" class="modal-title">📜 对话历史记录</h3>
+            <p class="modal-sub">回顾最近的校园记忆</p>
+          </div>
+          <button class="modal-close-btn" type="button" data-close-modal aria-label="关闭">✕</button>
+        </div>
+        <div id="backlog-list" class="modal-body backlog-list"></div>
+      </div>
+
+      <!-- Modal 6: CG Lightbox Preview -->
+      <div id="modal-lightbox" class="modal-lightbox" role="dialog" aria-modal="true" aria-label="大图预览" hidden>
+        <button class="lightbox-close" type="button" data-close-modal aria-label="关闭预览">✕</button>
+        <img id="lightbox-img" class="lightbox-img" src="" alt="" />
+        <div class="lightbox-caption">
+          <strong id="lightbox-title"></strong>
+          <p id="lightbox-desc"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Global Toast Notification -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./js/ui.js"></script>
+</body>
+</html>
