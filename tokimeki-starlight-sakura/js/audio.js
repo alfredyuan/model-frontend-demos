@@ -1474,6 +1474,57 @@ function playEffect(mixer, id) {
       sweep(mix, noise, start + 0.117, 3480, 398, 0.36, 0.08, 0.002);
       tone(mix, 'triangle', start + 0.119, 363, 0.134, 0.054, 0.002, 0.033, 0.054, 193);
       break;
+    case 'bump':
+      // Tactile hallway collision thump + soft cloth/paper rustle.
+      tone(mix, 'sine', start, 152, 0.28, 0.16, 0.003, 0.09, 0.12, 48);
+      tone(mix, 'triangle', start + 0.008, 228, 0.16, 0.08, 0.002, 0.05, 0.08, 72);
+      sweep(pan(mix, -0.18), noise, start, 1450, 260, 0.32, 0.14, 0.004);
+      sweep(pan(mix, 0.22), noise, start + 0.075, 2900, 920, 0.14, 0.13, 0.015);
+      break;
+    case 'book_drop':
+      // Soft floor thump followed by fluttering scattered pages.
+      tone(mix, 'sine', start, 138, 0.21, 0.12, 0.003, 0.07, 0.09, 54);
+      sweep(pan(mix, -0.22), noise, start + 0.01, 2100, 420, 0.24, 0.09, 0.005);
+      sweep(pan(mix, 0.15), noise, start + 0.11, 3600, 1200, 0.14, 0.09, 0.008);
+      sweep(pan(mix, -0.08), noise, start + 0.19, 3100, 980, 0.11, 0.1, 0.01);
+      break;
+    case 'footsteps_run':
+      // Hurried light school-corridor footsteps pattering away.
+      [0, 0.11, 0.22, 0.33, 0.45, 0.58].forEach((dt, i) => {
+        const vol = 0.15 * Math.pow(0.84, i);
+        const p = pan(mix, -0.3 + i * 0.13);
+        tone(p, 'triangle', start + dt, 260 - i * 8, vol, 0.036, 0.002, 0.024, 0.03, 120);
+        sweep(p, noise, start + dt, 2400, 720, vol * 1.1, 0.042, 0.002);
+      });
+      break;
+    case 'door_knock':
+      // Three crisp hollow wooden door knocks.
+      [0, 0.16, 0.32].forEach((dt, i) => {
+        const p = pan(mix, -0.08 + i * 0.05);
+        tone(p, 'triangle', start + dt, 290 + i * 12, 0.18, 0.055, 0.002, 0.038, 0.045, 132);
+        sweep(p, noise, start + dt, 1800, 480, 0.18, 0.038, 0.002);
+      });
+      break;
+    case 'phone_hangup':
+      // 90s corded handset clack + brief soft disconnect tone.
+      tone(mix, 'triangle', start, 420, 0.17, 0.045, 0.002, 0.03, 0.04, 165);
+      sweep(mix, noise, start, 3200, 760, 0.24, 0.045, 0.002);
+      tone(mix, 'sine', start + 0.14, 440, 0.055, 0.14, 0.005, 0.02, 0.04);
+      tone(mix, 'sine', start + 0.36, 440, 0.042, 0.14, 0.005, 0.02, 0.04);
+      break;
+    case 'bell_chime':
+      // Classic Japanese school Westminster chime (E5-C5-D5-G4).
+      [
+        ['E5', 0], ['C5', 0.34], ['D5', 0.68], ['G4', 1.02],
+      ].forEach(([note, dt], i) => {
+        bell(pan(mix, (i - 1.5) * 0.14), start + dt, pitch(note), 0.082, i === 3 ? 0.95 : 0.42);
+      });
+      break;
+    case 'splash_soft':
+      // Gentle seaside / poolside water splash.
+      sweep(pan(mix, -0.2), noise, start, 900, 4200, 0.18, 0.22, 0.03);
+      sweep(pan(mix, 0.24), noise, start + 0.06, 3600, 720, 0.2, 0.26, 0.05);
+      break;
   }
 }
 
@@ -1587,7 +1638,8 @@ export class SoundEngine {
       this.#lastVoiceReq = null;
       return false;
     }
-    const charId = req.charId || ((req.speaker === '电话里的声音' || req.speaker === '考拉发夹的女生' || req.speaker === '雾岛 晴香') ? 'haruka' : null);
+    const isPlayerSpeaker = !req.charId && (req.speaker === '{player}' || (req.playerName && req.speaker === req.playerName));
+    const charId = req.charId || ((req.speaker === '电话里的声音' || req.speaker === '考拉发夹的女生' || req.speaker === '雾岛 晴香') ? 'haruka' : (isPlayerSpeaker ? 'player' : null));
     const text = typeof req.text === 'string' ? req.text.trim() : '';
     if (!charId || !text) {
       this.#lastVoiceReq = null;

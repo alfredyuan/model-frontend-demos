@@ -388,15 +388,115 @@ function getSpriteUrl(charId, expr = 'normal', outfit = 'school') {
   return `assets/characters/${charId}_${safeExpr}.webp`;
 }
 
+const IMG_LOAD_TOKENS = new WeakMap();
+const TRANSPARENT_PX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+function clearImgSafe(imgEl) {
+  if (!imgEl) return;
+  IMG_LOAD_TOKENS.set(imgEl, (IMG_LOAD_TOKENS.get(imgEl) || 0) + 1);
+  imgEl.dataset.targetSrc = '';
+  imgEl.dataset.charKey = '';
+  imgEl.classList.remove('is-img-loading');
+  imgEl.src = TRANSPARENT_PX;
+}
+
 function setImgWithFallback(imgEl, src, fallbackSrc) {
   if (!imgEl) return;
-  imgEl.onerror = () => {
-    imgEl.onerror = null;
-    if (fallbackSrc && imgEl.getAttribute('src') !== fallbackSrc) {
-      imgEl.src = fallbackSrc;
-    }
+  if (!src) {
+    clearImgSafe(imgEl);
+    return;
+  }
+  if (imgEl.dataset.targetSrc === src && imgEl.complete && imgEl.naturalWidth > 0) {
+    imgEl.classList.remove('is-img-loading');
+    return;
+  }
+
+  const token = (IMG_LOAD_TOKENS.get(imgEl) || 0) + 1;
+  IMG_LOAD_TOKENS.set(imgEl, token);
+  imgEl.dataset.targetSrc = src;
+
+  const filePart = src.split('/').pop() || '';
+  const nextChar = filePart.split('_')[0] || filePart;
+  const prevChar = imgEl.dataset.charKey || '';
+  // Blank immediately when switching to a different character/image so previous avatar NEVER flashes!
+  if (prevChar !== nextChar) {
+    imgEl.classList.add('is-img-loading');
+    imgEl.src = TRANSPARENT_PX;
+  }
+  imgEl.dataset.charKey = nextChar;
+
+  const loadInto = (url, allowFallback) => {
+    const pre = new Image();
+    pre.onload = () => {
+      if (IMG_LOAD_TOKENS.get(imgEl) !== token) return;
+      imgEl.src = url;
+      imgEl.classList.remove('is-img-loading');
+    };
+    pre.onerror = () => {
+      if (IMG_LOAD_TOKENS.get(imgEl) !== token) return;
+      if (allowFallback && fallbackSrc && fallbackSrc !== url) {
+        loadInto(fallbackSrc, false);
+      } else {
+        imgEl.classList.remove('is-img-loading');
+      }
+    };
+    pre.src = url;
   };
-  imgEl.src = src;
+  loadInto(src, true);
+}
+
+function preloadSceneSprites(scene) {
+  if (!scene || !Array.isArray(scene.lines)) return;
+  const seen = new Set();
+  const baseOutfit = scene.meta?.outfit || scene.outfit || 'school';
+  for (const beat of scene.lines) {
+    if (!beat || !beat.charId) continue;
+    const outfit = beat.outfit || (beat.expr === 'casual' ? 'casual' : baseOutfit);
+    const expr = beat.charId === 'kenta' ? 'normal' : (beat.expr || 'normal');
+    const url = `./${getSpriteUrl(beat.charId, expr, outfit)}`;
+    if (seen.has(url)) continue;
+    seen.add(url);
+    const im = new Image();
+    im.src = url;
+  }
+}
+
+function detectContextualSfx(beat, fullText) {
+  if (!fullText) return null;
+  if (/撞了个满怀|撞上|撞到|撞进|相撞|碰了一下|砰[的一]?声|咚[的一]?声|拌了一脚|绊了一脚|跌坐|差点摔/.test(fullText)) {
+    return { sfx: 'bump', bumpStage: true };
+  }
+  if (/书[本袋]?掉了|散落一地|笔记本掉|掉在地上|哗啦一声|滑落在地/.test(fullText)) {
+    return { sfx: 'book_drop', bumpStage: false };
+  }
+  if (/跑开了|一溜烟|逃也似的|小跑着离开|急匆匆跑|脚步声渐渐/.test(fullText)) {
+    return { sfx: 'footsteps_run', bumpStage: false };
+  }
+  if (/挂断了|嘟嘟嘟|咔嚓一声挂|忙音/.test(fullText)) {
+    return { sfx: 'phone_hangup', bumpStage: false };
+  }
+  if (/敲了敲门|敲门声|笃笃|咚咚敲/.test(fullText)) {
+    return { sfx: 'door_knock', bumpStage: false };
+  }
+  if (/上课铃|放学铃|预备铃|钟声响/.test(fullText)) {
+    return { sfx: 'bell_chime', bumpStage: false };
+  }
+  if (/快门|咔嚓|按下快门/.test(fullText)) {
+    return { sfx: 'shutter', bumpStage: false };
+  }
+  if (/水花四溅|泼了过来|浪花拍|跳进泳池/.test(fullText)) {
+    return { sfx: 'splash_soft', bumpStage: false };
+  }
+  return null;
+}
+
+function triggerStageBump() {
+  const stage = $('screen-stage');
+  if (!stage) return;
+  stage.classList.remove('stage-bump');
+  void stage.offsetWidth;
+  stage.classList.add('stage-bump');
+  setTimeout(() => stage.classList.remove('stage-bump'), 320);
 }
 
 function getCharColor(charId) {
@@ -2337,6 +2437,7 @@ function startNextSceneInQueue() {
   applyStageCg(scene.cg || null);
   hideStageChoices();
   hideStageSprite();
+  preloadSceneSprites(scene);
   updateParticleAtmosphere();
 
   renderCurrentBeat();
@@ -2350,7 +2451,7 @@ function applyStageCg(cgKey) {
   if (cgKey) {
     const path = resolveCgPath(cgKey);
     if (path) {
-      cgImg.src = `./${path}`;
+      setImgWithFallback(cgImg, `./${path}`, '');
       cgLayer.hidden = false;
       hideStageSprite();
       if (CG_PATHS[cgKey]) safeUnlockGallery(cgKey);
@@ -2358,7 +2459,7 @@ function applyStageCg(cgKey) {
     }
   }
   cgLayer.hidden = true;
-  cgImg.removeAttribute('src');
+  clearImgSafe(cgImg);
 }
 
 function hideStageSprite() {
@@ -2366,6 +2467,7 @@ function hideStageSprite() {
   if (!img) return;
   img.hidden = true;
   img.className = 'stage-sprite-img';
+  clearImgSafe(img);
   uiState.currentCharId = null;
   uiState.currentExpr = null;
 }
@@ -2490,17 +2592,38 @@ function renderCurrentBeat() {
   });
   if (uiState.backlog.length > 80) uiState.backlog.shift();
 
-  // Warm per-character Chinese Neural TTS playback (skip when fast-forwarding)
-  const voiceCharId = beat.charId || (beat.speaker === '电话里的声音' ? 'haruka' : null);
+  // Contextual physical/event SFX (collision bump, book drop, footsteps, school chime, etc.)
+  if (!beat.sfx && !uiState.fastForward) {
+    const autoCue = detectContextualSfx(beat, fullText);
+    if (autoCue) {
+      playSfx(autoCue.sfx);
+      if (autoCue.bumpStage) triggerStageBump();
+    }
+  } else if (beat.sfx === 'bump') {
+    triggerStageBump();
+  }
+
+  // Warm per-character Chinese Qwen3-TTS playback (including male protagonist!)
+  const playerNameNow = uiState.state?.playerName || '林 悠真';
+  const isPlayerBeat =
+    !beat.charId && (beat.speaker === '{player}' || (speakerText && speakerText === playerNameNow));
+  const voiceCharId =
+    beat.charId ||
+    (beat.speaker === '电话里的声音' || beat.speaker === '考拉发夹的女生' || beat.speaker === '雾岛 晴香'
+      ? 'haruka'
+      : isPlayerBeat
+        ? 'player'
+        : null);
   const replayBtn = $('btn-stage-replay-voice');
   if (voiceCharId && !uiState.fastForward) {
     try {
       audio.playVoice?.({
         charId: voiceCharId,
         speaker: beat.speaker || '',
-        expr: beat.expr || uiState.currentExpr || 'normal',
+        expr: voiceCharId === 'player' ? 'normal' : (beat.expr || uiState.currentExpr || 'normal'),
         text: beat.text || fullText,
-        playerName: uiState.state?.playerName || '',
+        playerName: playerNameNow,
+        nickname: beatHeroineId ? getDisplayNameForHeroine(uiState.state, beatHeroineId) : '',
       });
     } catch { /* ignore */ }
     if (replayBtn) replayBtn.hidden = false;
@@ -4151,7 +4274,7 @@ function openGalleryModal(initialHubTab = 'album') {
 }
 
 function openLightbox(imgPath, title, desc) {
-  $('lightbox-img').src = `./${imgPath}`;
+  setImgWithFallback($('lightbox-img'), `./${imgPath}`, '');
   $('lightbox-img').alt = title || '';
   $('lightbox-title').textContent = title || '';
   $('lightbox-desc').textContent = desc || '';

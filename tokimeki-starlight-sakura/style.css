@@ -4654,3 +4654,21 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+/* ── V3 Polish: anti-flicker loading guard & tactile collision micro-bump ── */
+.is-img-loading {
+  opacity: 0 !important;
+  transition: none !important;
+}
+
+@keyframes stageBumpShake {
+  0%   { transform: translate3d(0, 0, 0); }
+  20%  { transform: translate3d(-7px, 4px, 0); }
+  45%  { transform: translate3d(6px, -3px, 0); }
+  70%  { transform: translate3d(-3px, 2px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+#screen-stage.stage-bump {
+  animation: stageBumpShake 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
