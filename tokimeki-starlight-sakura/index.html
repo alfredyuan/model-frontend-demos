@@ -57,8 +57,8 @@
                 <span>📥 导入存档码</span>
               </button>
               <button id="btn-title-gallery" class="btn btn-ghost" type="button">
-                <span>🖼️ 回想画廊</span>
-                <span id="title-gallery-count" class="mini-pill">0/19</span>
+                <span>🖼️ 纪念画廊</span>
+                <span id="title-gallery-count" class="mini-pill">0/61</span>
               </button>
             </div>
           </nav>
@@ -382,16 +382,16 @@
     </section>
 
     <!-- =========================================================
-         SCREEN 5: GRADUATION ENDING SCREEN
+         SCREEN 5: GRADUATION ENDING & 1999→2027 LIFE CARD SCREEN
          ========================================================= -->
-    <section id="screen-ending" class="screen screen-ending" aria-label="毕业结局界面" hidden>
+    <section id="screen-ending" class="screen screen-ending" aria-label="毕业结局与人生纪念档案卡" hidden>
       <div id="ending-bg" class="ending-bg"></div>
       <div class="ending-vignette"></div>
 
       <main class="ending-container">
-        <article class="parchment-card ending-card">
+        <article class="parchment-card ending-card lifecard-shell">
           <div class="ending-header">
-            <span id="ending-badge" class="ending-badge">GRADUATION ENDING · 1999.03</span>
+            <span id="ending-badge" class="ending-badge">1999 → 2027 · 星樱人生纪念档案卡</span>
             <h2 id="ending-title" class="ending-title">传说之樱下的誓言</h2>
             <p id="ending-subtitle" class="ending-subtitle"></p>
           </div>
@@ -399,22 +399,60 @@
           <div class="ending-heroine-row" id="ending-heroine-row" hidden>
             <img id="ending-heroine-avatar" class="ending-avatar" src="" alt="" />
             <div class="ending-heroine-info">
-              <strong id="ending-heroine-name"></strong>
+              <div class="ending-heroine-name-wrap">
+                <strong id="ending-heroine-name"></strong>
+                <span id="ending-heroine-role2027" class="lifecard-role-pill" hidden></span>
+              </div>
               <span id="ending-heroine-tagline"></span>
+              <span id="ending-nickname-badge" class="lifecard-nick-pill" hidden></span>
+            </div>
+          </div>
+
+          <!-- V3 Dual-Era Timeline Cards: 1999 Destination → 2027 Modern Career -->
+          <div id="ending-timeline-cards" class="lifecard-timeline-grid">
+            <div class="lifecard-era-box era-1999">
+              <div class="era-box-head">
+                <span class="era-year-tag">1999 · 毕业去向</span>
+                <span id="lifecard-1999-badge" class="era-tier-badge">A</span>
+              </div>
+              <div class="era-box-title-row">
+                <span id="lifecard-1999-icon" class="era-icon">🎓</span>
+                <strong id="lifecard-1999-title">普通大学</strong>
+              </div>
+              <p id="lifecard-1999-summary" class="era-summary"></p>
+              <p id="lifecard-1999-quote" class="era-quote"></p>
+            </div>
+
+            <div class="lifecard-era-box era-2027">
+              <div class="era-box-head">
+                <span id="lifecard-2027-era" class="era-year-tag era-tag-2027">2027 · 三十年后</span>
+              </div>
+              <div class="era-box-title-row">
+                <span id="lifecard-2027-icon" class="era-icon">✨</span>
+                <strong id="lifecard-2027-title">温暖的本地创业者</strong>
+              </div>
+              <p id="lifecard-2027-headline" class="era-headline"></p>
+              <p id="lifecard-2027-summary" class="era-summary"></p>
             </div>
           </div>
 
           <p id="ending-epilogue" class="ending-epilogue"></p>
 
+          <!-- V3 Playthrough Memory Stats -->
+          <div class="ending-memory-section">
+            <h3 class="ending-stats-title">星樱三年记忆档案 · <span id="ending-player-meta"></span></h3>
+            <div id="ending-memory-grid" class="lifecard-memory-grid"></div>
+          </div>
+
           <div class="ending-stats-section">
-            <h3 class="ending-stats-title">三年毕业成绩单 · <span id="ending-player-meta"></span></h3>
             <div id="ending-stats-grid" class="ending-stats-grid"></div>
           </div>
 
           <div class="ending-actions">
-            <button id="btn-ending-replay" class="btn btn-secondary" type="button">🎬 重温告白剧情</button>
-            <button id="btn-ending-gallery" class="btn btn-ghost" type="button">🖼️ 回想画廊</button>
-            <button id="btn-ending-title" class="btn btn-primary" type="button">✿ 返回标题画面</button>
+            <button id="btn-ending-replay-2027" class="btn btn-secondary" type="button">🕰️ 重温 2027 后日谈</button>
+            <button id="btn-ending-replay" class="btn btn-secondary" type="button">🌸 重温告白</button>
+            <button id="btn-ending-gallery" class="btn btn-ghost" type="button">🖼️ 查看纪念画廊</button>
+            <button id="btn-ending-title" class="btn btn-primary" type="button">✿ 回到标题</button>
           </div>
         </article>
       </main>
@@ -500,29 +538,65 @@
         </div>
       </div>
 
-      <!-- Modal 3: Gallery Modal (V2 19-Item Expanded Gallery) -->
-      <div id="modal-gallery" class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title" hidden>
-        <div class="modal-header">
+      <!-- Modal 3: V3 Upgraded Gallery Hub (61-Item Album / 22-Track Jukebox / 6-Game Arcade) -->
+      <div id="modal-gallery" class="modal-card modal-wide modal-gallery-hub" role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title" hidden>
+        <div class="modal-header gallery-hub-header">
           <div>
-            <h3 id="gallery-modal-title" class="modal-title">🖼️ 回想画廊 · 记忆珍藏</h3>
-            <p id="gallery-progress-sub" class="modal-sub">已解锁 0 / 19 项珍贵回忆</p>
+            <h3 id="gallery-modal-title" class="modal-title">🖼️ 星樱纪念馆 · 回忆 / 音乐 / 游戏厅</h3>
+            <p id="gallery-progress-sub" class="modal-sub">已解锁 0 / 61 项珍贵回忆</p>
           </div>
           <button class="modal-close-btn" type="button" data-close-modal aria-label="关闭">✕</button>
         </div>
-        <div class="modal-body">
-          <div class="gallery-tabs" role="tablist" aria-label="画廊分类">
-            <button id="tab-gallery-all" class="gallery-tab active" type="button" role="tab" data-gallery-tab="all" aria-selected="true">全部</button>
-            <button id="tab-gallery-cg" class="gallery-tab" type="button" role="tab" data-gallery-tab="cg" aria-selected="false">专属 CG</button>
-            <button id="tab-gallery-ending" class="gallery-tab" type="button" role="tab" data-gallery-tab="ending" aria-selected="false">结局纪念</button>
+        <div class="gallery-hub-tabs" role="tablist" aria-label="纪念馆功能页签">
+          <button id="hub-tab-album" class="gallery-hub-tab active" type="button" role="tab" data-hub-tab="album" aria-selected="true">
+            <span>🖼️</span><span>CG &amp; 结局相册</span><small id="hub-tab-album-count">61</small>
+          </button>
+          <button id="hub-tab-jukebox" class="gallery-hub-tab" type="button" role="tab" data-hub-tab="jukebox" aria-selected="false">
+            <span>🎵</span><span>音乐鉴赏室</span><small id="hub-tab-jukebox-count">22</small>
+          </button>
+          <button id="hub-tab-arcade" class="gallery-hub-tab" type="button" role="tab" data-hub-tab="arcade" aria-selected="false">
+            <span>🕹️</span><span>复古游戏厅</span><small id="hub-tab-arcade-count">6</small>
+          </button>
+        </div>
+
+        <div class="modal-body gallery-hub-body">
+          <!-- Sub-Tab 1: 61-Item CG & Ending Album -->
+          <div id="gallery-panel-album" class="gallery-hub-panel">
+            <div class="gallery-filter-pills" role="tablist" aria-label="相册分类筛选">
+              <button id="filter-album-all" class="gallery-tab active" type="button" role="tab" data-gallery-filter="all" aria-selected="true">全部 (61)</button>
+              <button id="filter-album-milestone" class="gallery-tab" type="button" role="tab" data-gallery-filter="milestone" aria-selected="false">校园里程碑</button>
+              <button id="filter-album-heroine" class="gallery-tab" type="button" role="tab" data-gallery-filter="heroine" aria-selected="false">8 女主专属</button>
+              <button id="filter-album-epilogue" class="gallery-tab" type="button" role="tab" data-gallery-filter="epilogue" aria-selected="false">2027 后日谈</button>
+              <button id="filter-album-ending" class="gallery-tab" type="button" role="tab" data-gallery-filter="ending" aria-selected="false">毕业结局</button>
+            </div>
+            <div id="gallery-heroine-filter" class="gallery-heroine-filter" aria-label="按女主筛选"></div>
+            <div id="gallery-album-grid" class="gallery-grid gallery-cg-grid"></div>
           </div>
-          <section id="gallery-section-cg" class="gallery-section">
-            <h4 id="gallery-cg-heading" class="gallery-section-title">事件插画 CG（共 10 张）</h4>
-            <div id="gallery-cg-grid" class="gallery-grid gallery-cg-grid"></div>
-          </section>
-          <section id="gallery-section-ending" class="gallery-section">
-            <h4 id="gallery-ending-heading" class="gallery-section-title">毕业结局图鉴（共 9 种）</h4>
-            <div id="gallery-ending-grid" class="gallery-grid gallery-ending-grid"></div>
-          </section>
+
+          <!-- Sub-Tab 2: 22-Track Jukebox -->
+          <div id="gallery-panel-jukebox" class="gallery-hub-panel" hidden>
+            <div id="jukebox-now-playing" class="jukebox-now-playing">
+              <div class="jukebox-now-left">
+                <div id="jukebox-eq" class="eq-bars" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+                <div class="jukebox-now-copy">
+                  <strong id="jukebox-current-title">点击下方任意曲目开始试听</strong>
+                  <span id="jukebox-current-sub">共收录 22 首 1996–2027 原创与女主主题配乐</span>
+                </div>
+              </div>
+              <button id="btn-jukebox-stop" class="btn btn-ghost btn-sm" type="button" disabled>⏹ 停止</button>
+            </div>
+            <div id="jukebox-groups" class="jukebox-groups"></div>
+          </div>
+
+          <!-- Sub-Tab 3: 6-Game Retro Arcade -->
+          <div id="gallery-panel-arcade" class="gallery-hub-panel" hidden>
+            <div class="arcade-intro-bar">
+              <span>🕹️ 随时重温星樱学园的 6 款 16-Bit 经典街机小游戏，挑战你的最高分纪录！</span>
+            </div>
+            <div id="arcade-games-grid" class="arcade-games-grid"></div>
+          </div>
         </div>
       </div>
 
@@ -688,10 +762,105 @@
           <button id="btn-postdate-yes" class="btn btn-primary" type="button">🌇 送她回家</button>
         </div>
       </div>
+
+      <!-- Modal 11: Heartbeat Nickname Modal (V3 心动改称呼) -->
+      <div id="modal-nickname" class="modal-card modal-nickname" role="dialog" aria-modal="true" aria-labelledby="nickname-modal-title" hidden>
+        <div class="nickname-header">
+          <span class="nickname-ribbon">💓 HEARTBEAT MOMENT · 心动改称呼</span>
+          <h3 id="nickname-modal-title" class="nickname-title">她想换一个更亲密的称呼……</h3>
+        </div>
+        <div class="modal-body nickname-body">
+          <div class="nickname-hero">
+            <div class="nickname-portrait-frame">
+              <img id="nickname-portrait" class="nickname-portrait" src="" alt="" />
+            </div>
+            <div class="nickname-copy">
+              <div class="walkhome-name-row">
+                <strong id="nickname-heroine-name"></strong>
+                <span id="nickname-heroine-title" class="tag-chip"></span>
+              </div>
+              <div id="nickname-intro-lines" class="nickname-intro-lines"></div>
+            </div>
+          </div>
+
+          <div class="nickname-options-section">
+            <span class="form-label">选择希望她称呼你的方式：</span>
+            <div id="nickname-options-list" class="nickname-options-list"></div>
+          </div>
+
+          <form id="nickname-custom-form" class="nickname-custom-form" novalidate>
+            <label for="input-custom-nickname" class="form-label">或者输入专属自定义称呼：</label>
+            <div class="nickname-custom-row">
+              <input
+                id="input-custom-nickname"
+                class="form-input"
+                type="text"
+                maxlength="10"
+                placeholder="自定义称呼（例如：阿真、悠君…）"
+                autocomplete="off"
+              />
+              <button id="btn-nickname-custom-confirm" class="btn btn-primary" type="submit">确定</button>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
 
-    <!-- Fullscreen Playable Mini-Game Overlay (V2: Delinquent Battle & Sports Dash) -->
+    <!-- V3 Graduation Act 1: 1999 Graduation Certificate Interstitial -->
+    <div id="grad-act1-overlay" class="cinematic-overlay grad-act1-overlay" hidden role="dialog" aria-modal="true" aria-label="1999 毕业去向通知">
+      <div class="grad-cert-card">
+        <div class="grad-cert-stamp">✿ 星樱学园 · 1999年3月 · 毕业去向通知书</div>
+        <div class="grad-cert-emblem">
+          <span id="grad1999-icon" class="grad-cert-icon">🎓</span>
+          <span id="grad1999-tier-badge" class="grad-cert-tier">S</span>
+        </div>
+        <h2 id="grad1999-title" class="grad-cert-title">东京顶尖大学</h2>
+        <p id="grad1999-summary" class="grad-cert-summary"></p>
+        <blockquote id="grad1999-quote" class="grad-cert-quote"></blockquote>
+        <div id="grad1999-stats-strip" class="grad-cert-stats"></div>
+        <button id="btn-grad-to-tree" class="btn btn-primary btn-lg grad-cert-cta" type="button">
+          <span>🌸 走向传说之树 →</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- V3 Graduation Act 3: Animated 1999 → 2027 Year-Roller Interstitial -->
+    <div id="year-roller-overlay" class="cinematic-overlay year-roller-overlay" hidden role="dialog" aria-modal="true" aria-label="跨越三十年 · 1999至2027">
+      <div class="year-roller-stage">
+        <p class="roller-kicker">STARLIGHT SAKURA · TIME CAPSULE</p>
+        <div id="roller-year-display" class="roller-year-display">1999.03</div>
+        <p id="roller-subtitle" class="roller-subtitle">樱花树下的约定，随风飘向三十年后的春天……</p>
+        <div id="roller-steps" class="roller-steps">
+          <div class="roller-step" data-roller-step="0">
+            <span class="roller-dot"></span>
+            <strong>1999.03</strong>
+            <small>星樱毕业</small>
+          </div>
+          <div class="roller-step" data-roller-step="1">
+            <span class="roller-dot"></span>
+            <strong>2008</strong>
+            <small>奔赴远方</small>
+          </div>
+          <div class="roller-step" data-roller-step="2">
+            <span class="roller-dot"></span>
+            <strong>2016</strong>
+            <small>时代浪潮</small>
+          </div>
+          <div class="roller-step" data-roller-step="3">
+            <span class="roller-dot"></span>
+            <strong>2027.03</strong>
+            <small>三十年后的我们</small>
+          </div>
+        </div>
+        <button id="btn-roller-continue" class="btn btn-primary btn-lg roller-continue-btn" type="button">
+          <span>✨ 开启 2027 时间胶囊 →</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Fullscreen Playable Mini-Game Overlay (V2 + V3: All 6 Retro Mini-Games) -->
     <div id="minigame-overlay" class="minigame-overlay" hidden role="dialog" aria-modal="true" aria-label="互动小游戏">
+      <button id="btn-arcade-exit" class="btn-arcade-exit" type="button" hidden>✕ 返回游戏厅</button>
       <div id="minigame-mount" class="minigame-mount"></div>
     </div>
 

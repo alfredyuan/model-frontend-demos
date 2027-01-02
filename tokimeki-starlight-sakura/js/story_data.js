@@ -1,5 +1,5 @@
-// 《星樱回忆 · 三年之约》V2 剧本数据聚合器
-// 契约：CONTRACTS_V2.md 第 2 节。正文都在 js/data/*，这里只负责合并与导出。
+// 《星樱回忆 · 三年之约》V3 剧本数据聚合器
+// 契约：CONTRACTS_V2.md 第 2 节、CONTRACTS_V3.md 第 4 节。正文都在 js/data/*，这里只负责合并与导出。
 // 追加新角色时：新建一份 dates_*.js，在下方各个 merge 处加上对应的表即可。
 
 import {
@@ -9,7 +9,6 @@ import {
   OPENING_SCENE,
   KENTA_INTEL_LINES,
   BOMB_SCRIPTS,
-  GALLERY_META,
 } from './data/cast_core.js';
 import {
   MEET_SCENES_A,
@@ -37,6 +36,18 @@ import {
   HARUKA_ACTS,
   ENDINGS,
 } from './data/events_endings.js';
+import {
+  CONFESSION_CG_MAP,
+  V3_CG_EVENTS,
+  V3_MILESTONE_CG_EVENTS,
+  NICKNAME_EVENTS,
+  MINIGAME_SCRIPTS_V3,
+  GRADUATION_PATHS_1999,
+  MODERN_CAREERS_2027,
+  EPILOGUES_2027,
+  buildTimeCapsuleLines,
+  GALLERY_META_V3,
+} from './data/v3_content.js';
 
 const MEET_SCENES = { ...MEET_SCENES_A, ...MEET_SCENES_B };
 const PHONE_RESPONSES = { ...PHONE_RESPONSES_A, ...PHONE_RESPONSES_B };
@@ -71,7 +82,7 @@ export {
   HARUKA_ACTS,
   KENTA_INTEL_LINES,
   ENDINGS,
-  GALLERY_META,
+  GALLERY_META_V3 as GALLERY_META, // V3 起为 61 项，包含 V2 的全部 19 个 id
   // V2
   GIFTS,
   WALK_HOME_SCRIPTS,
@@ -82,4 +93,15 @@ export {
   DELINQUENT_BATTLE_SCRIPTS,
   SPORTS_DASH_SCRIPTS,
   getDateScene,
+  // V3
+  CONFESSION_CG_MAP,
+  V3_CG_EVENTS,
+  V3_MILESTONE_CG_EVENTS,
+  NICKNAME_EVENTS,
+  MINIGAME_SCRIPTS_V3,
+  GRADUATION_PATHS_1999,
+  MODERN_CAREERS_2027,
+  EPILOGUES_2027,
+  buildTimeCapsuleLines,
+  GALLERY_META_V3,
 };

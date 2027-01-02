@@ -29,6 +29,18 @@ const SIGNATURE_CG_EVENTS = storyData.SIGNATURE_CG_EVENTS;
 const DELINQUENT_BATTLE_SCRIPTS = storyData.DELINQUENT_BATTLE_SCRIPTS;
 const SPORTS_DASH_SCRIPTS = storyData.SPORTS_DASH_SCRIPTS;
 const getDateSceneFn = typeof storyData.getDateScene === 'function' ? storyData.getDateScene : null;
+// V3 exports (all optional — undefined when running against a V2 story_data).
+const CONFESSION_CG_MAP_RAW = storyData.CONFESSION_CG_MAP;
+const V3_CG_EVENTS_RAW = storyData.V3_CG_EVENTS;
+const V3_MILESTONE_CG_EVENTS_RAW = storyData.V3_MILESTONE_CG_EVENTS;
+const NICKNAME_EVENTS_RAW = storyData.NICKNAME_EVENTS;
+const MINIGAME_SCRIPTS_V3_RAW = storyData.MINIGAME_SCRIPTS_V3;
+const GRADUATION_PATHS_1999_RAW = storyData.GRADUATION_PATHS_1999;
+const MODERN_CAREERS_2027_RAW = storyData.MODERN_CAREERS_2027;
+const EPILOGUES_2027_RAW = storyData.EPILOGUES_2027;
+const GALLERY_META_V3_RAW = storyData.GALLERY_META_V3;
+const buildTimeCapsuleLinesRaw = typeof storyData.buildTimeCapsuleLines === 'function'
+  ? storyData.buildTimeCapsuleLines : null;
 
 // ---------------------------------------------------------------------------
 // Section 1 canonical constants
@@ -114,10 +126,301 @@ export const CG_PATHS = {
   cg_yukari_tea: 'assets/cg/cg_yukari_tea.webp',
   cg_natsuki_pool: 'assets/cg/cg_natsuki_pool.webp',
   cg_haruka_confession: 'assets/cg/cg_haruka_confession.webp',
+  cg_hina_confession: 'assets/cg/cg_hina_confession.webp',
+  cg_kanade_confession: 'assets/cg/cg_kanade_confession.webp',
+  cg_reina_confession: 'assets/cg/cg_reina_confession.webp',
+  cg_akira_confession: 'assets/cg/cg_akira_confession.webp',
+  cg_yukari_confession: 'assets/cg/cg_yukari_confession.webp',
+  cg_natsuki_confession: 'assets/cg/cg_natsuki_confession.webp',
+  cg_shion_summer: 'assets/cg/cg_shion_summer.webp',
+  cg_hina_summer: 'assets/cg/cg_hina_summer.webp',
+  cg_kanade_summer: 'assets/cg/cg_kanade_summer.webp',
+  cg_reina_summer: 'assets/cg/cg_reina_summer.webp',
+  cg_akira_summer: 'assets/cg/cg_akira_summer.webp',
+  cg_yukari_summer: 'assets/cg/cg_yukari_summer.webp',
+  cg_natsuki_summer: 'assets/cg/cg_natsuki_summer.webp',
+  cg_haruka_summer: 'assets/cg/cg_haruka_summer.webp',
+  cg_shion_winter: 'assets/cg/cg_shion_winter.webp',
+  cg_hina_winter: 'assets/cg/cg_hina_winter.webp',
+  cg_kanade_winter: 'assets/cg/cg_kanade_winter.webp',
+  cg_reina_winter: 'assets/cg/cg_reina_winter.webp',
+  cg_akira_winter: 'assets/cg/cg_akira_winter.webp',
+  cg_yukari_winter: 'assets/cg/cg_yukari_winter.webp',
+  cg_natsuki_winter: 'assets/cg/cg_natsuki_winter.webp',
+  cg_haruka_winter: 'assets/cg/cg_haruka_winter.webp',
+  cg_shion_date: 'assets/cg/cg_shion_date.webp',
+  cg_hina_date: 'assets/cg/cg_hina_date.webp',
+  cg_kanade_date: 'assets/cg/cg_kanade_date.webp',
+  cg_reina_date: 'assets/cg/cg_reina_date.webp',
+  cg_akira_date: 'assets/cg/cg_akira_date.webp',
+  cg_yukari_date: 'assets/cg/cg_yukari_date.webp',
+  cg_natsuki_date: 'assets/cg/cg_natsuki_date.webp',
+  cg_haruka_date: 'assets/cg/cg_haruka_date.webp',
+  cg_epilogue_shion: 'assets/cg/cg_epilogue_shion.webp',
+  cg_epilogue_hina: 'assets/cg/cg_epilogue_hina.webp',
+  cg_epilogue_kanade: 'assets/cg/cg_epilogue_kanade.webp',
+  cg_epilogue_reina: 'assets/cg/cg_epilogue_reina.webp',
+  cg_epilogue_akira: 'assets/cg/cg_epilogue_akira.webp',
+  cg_epilogue_yukari: 'assets/cg/cg_epilogue_yukari.webp',
+  cg_epilogue_natsuki: 'assets/cg/cg_epilogue_natsuki.webp',
+  cg_epilogue_haruka: 'assets/cg/cg_epilogue_haruka.webp',
+  cg_epilogue_reunion: 'assets/cg/cg_epilogue_reunion.webp',
+  cg_school_trip_kyoto: 'assets/cg/cg_school_trip_kyoto.webp',
+  cg_cultural_festival_stage: 'assets/cg/cg_cultural_festival_stage.webp',
+  cg_club_nationals: 'assets/cg/cg_club_nationals.webp',
 };
 
 export const SAVE_KEY = 'tokimeki_save_v1';
 export const GALLERY_KEY = 'tokimeki_gallery_v1';
+
+// ---------------------------------------------------------------------------
+// V3 fallback data (used only when story_data.js is still the V2 module).
+// Every table below is overridden per-key by real V3 story data when present.
+// ---------------------------------------------------------------------------
+function v3Beat(speaker, charId, text, expr = 'normal') {
+  return { speaker, charId, expr, text };
+}
+function v3HeroineName(id) {
+  return CHARACTERS?.[id]?.name || id;
+}
+const V3_ALL_IDS = [...HEROINE_IDS];
+const FALLBACK_CONFESSION_CG_MAP = {};
+for (const id of V3_ALL_IDS) FALLBACK_CONFESSION_CG_MAP[id] = `cg_${id}_confession`;
+export const CONFESSION_CG_MAP = {
+  ...FALLBACK_CONFESSION_CG_MAP,
+  ...(CONFESSION_CG_MAP_RAW && typeof CONFESSION_CG_MAP_RAW === 'object' ? CONFESSION_CG_MAP_RAW : {}),
+};
+function fallbackV3Scene(heroineId, kind) {
+  const name = v3HeroineName(heroineId);
+  const conf = {
+    summer: { bg: 'bg_seaside_sunset', place: '夏日的海边', title: `夏日 · ${name}` },
+    winter: { bg: 'bg_shrine_winter', place: '冬日的神社', title: `冬日 · ${name}` },
+    date: { bg: 'bg_park_date', place: '心跳不已的约会', title: `心跳约会 · ${name}` },
+  }[kind] || { bg: 'bg_campus_spring', place: '校园', title: name };
+  return {
+    id: `v3_${heroineId}_${kind}`,
+    title: conf.title,
+    bg: conf.bg,
+    bgm: `theme_${heroineId}`,
+    cg: `cg_${heroineId}_${kind}`,
+    cgUnlock: `cg_${heroineId}_${kind}`,
+    lines: [
+      v3Beat('旁白', null, `${conf.place}，{player}和${name}并肩走着。`),
+      v3Beat(name, heroineId, '能像这样和{nick}在一起……我很开心。', 'blush'),
+      v3Beat(name, heroineId, '你知道吗，有些话，我只想说给你听。', 'happy'),
+      v3Beat('旁白', null, '风轻轻吹过，两个人的影子靠得很近。'),
+      v3Beat(name, heroineId, '答应我，要把今天记在心里，好吗？', 'blush'),
+      v3Beat('我', null, '嗯，我一定不会忘记今天。'),
+    ],
+    choice: {
+      prompt: '你想怎么回应她？',
+      options: [
+        { id: `v3_${kind}_best`, label: '握住她的手', affectionDelta: 6, heartbeatDelta: 5, replyLines: [v3Beat(name, heroineId, '……嗯，这样就好。', 'blush')] },
+        { id: `v3_${kind}_mid`, label: '微笑着点头', affectionDelta: 3, heartbeatDelta: 2, replyLines: [v3Beat(name, heroineId, '嘿嘿，那就说定了。', 'happy')] },
+      ],
+    },
+  };
+}
+export const V3_CG_EVENTS = (() => {
+  const out = {};
+  for (const id of V3_ALL_IDS) {
+    const raw = V3_CG_EVENTS_RAW && typeof V3_CG_EVENTS_RAW === 'object' ? V3_CG_EVENTS_RAW[id] : null;
+    out[id] = {
+      summer: raw?.summer || fallbackV3Scene(id, 'summer'),
+      winter: raw?.winter || fallbackV3Scene(id, 'winter'),
+      date: raw?.date || fallbackV3Scene(id, 'date'),
+    };
+  }
+  return out;
+})();
+export const V3_MILESTONE_CG_EVENTS = (() => {
+  const raw = V3_MILESTONE_CG_EVENTS_RAW && typeof V3_MILESTONE_CG_EVENTS_RAW === 'object'
+    ? V3_MILESTONE_CG_EVENTS_RAW : {};
+  const mk = (key, cg, title, bg, text) => raw[key] || {
+    id: `v3_${key}`, title, bg, bgm: 'festival', cg, cgUnlock: cg,
+    lines: [v3Beat('旁白', null, text), v3Beat('旁白', null, '这一刻，被永远定格在了星樱的相册里。')],
+  };
+  return {
+    school_trip_kyoto: mk('school_trip_kyoto', 'cg_school_trip_kyoto', '修学旅行 · 京都', 'bg_park_date', '京都的街道上，修学旅行的队伍笑声不断。'),
+    cultural_festival_stage: mk('cultural_festival_stage', 'cg_cultural_festival_stage', '文化祭 · 舞台', 'bg_campus_spring', '文化祭的舞台上，灯光亮起，全场屏住了呼吸。'),
+    club_nationals: mk('club_nationals', 'cg_club_nationals', '社团全国大赛', 'bg_campus_spring', '全国大赛的赛场上，星樱的名字被大声喊了出来。'),
+  };
+})();
+export const NICKNAME_EVENTS = (() => {
+  const out = {};
+  for (const id of V3_ALL_IDS) {
+    const raw = NICKNAME_EVENTS_RAW && typeof NICKNAME_EVENTS_RAW === 'object' ? NICKNAME_EVENTS_RAW[id] : null;
+    if (raw && typeof raw === 'object') { out[id] = raw; continue; }
+    const name = v3HeroineName(id);
+    out[id] = {
+      bg: 'bg_campus_spring',
+      bgm: `theme_${id}`,
+      intro: [
+        v3Beat(name, id, '那个……我们已经这么熟了，我可以换个称呼叫你吗？', 'blush'),
+        v3Beat('旁白', null, '她有点紧张地看着你，等着你的回答。'),
+      ],
+      options: [
+        { id: 'first_name', label: '直呼我的名字', nickname: '{playerFirst}', reply: [v3Beat(name, id, '{nick}……嘿嘿，这样叫感觉更近了一点。', 'happy')] },
+        { id: 'cute_name', label: '亲密一点的小名', nickname: '{playerFirst}酱', reply: [v3Beat(name, id, '{nick}！……怎么样，只有我能这样叫你哦。', 'blush')] },
+        { id: 'keep_name', label: '保持原样就好', nickname: '{player}', reply: [v3Beat(name, id, '嗯，{nick}，那就还是这样叫你吧。', 'normal')] },
+      ],
+    };
+  }
+  return out;
+})();
+const V3_MINIGAME_FALLBACK_TEXT = {
+  goldfish_scoop: { name: '捞金鱼', emoji: '🐠' },
+  pillow_fight: { name: '枕头大战', emoji: '🛏️' },
+  cultural_rhythm: { name: '文化祭节奏舞台', emoji: '🎵' },
+  starlight_shooter: { name: '星光射击', emoji: '⭐' },
+};
+function fallbackMiniGameScene(type, stage, heroineId) {
+  const hid = typeof heroineId === 'string' && heroineId ? heroineId : null;
+  const name = hid ? v3HeroineName(hid) : '大家';
+  const label = V3_MINIGAME_FALLBACK_TEXT[type]?.name || type;
+  const texts = {
+    intro: `${label}即将开始！`,
+    rank1: `太厉害了！${label}拿下了最好的成绩！`,
+    rank2: `${label}顺利结束，留下了不错的回忆。`,
+    rank3: `${label}结束了，虽然有点遗憾，但笑得很开心。`,
+  };
+  return {
+    id: `v3_minigame_${type}_${stage}`,
+    title: `${label} · ${stage === 'intro' ? '开始' : `第${stage.replace('rank', '')}名`}`,
+    bg: 'bg_campus_spring',
+    bgm: 'festival',
+    lines: [
+      v3Beat('旁白', null, texts[stage] || texts.rank3),
+      ...(hid ? [v3Beat(name, hid, stage === 'rank1' ? '你太厉害啦！' : '下次一定会更好的！', stage === 'rank1' ? 'happy' : 'normal')] : []),
+    ],
+  };
+}
+export const MINIGAME_SCRIPTS_V3 = (() => {
+  const out = {};
+  for (const type of Object.keys(V3_MINIGAME_FALLBACK_TEXT)) {
+    const raw = MINIGAME_SCRIPTS_V3_RAW && typeof MINIGAME_SCRIPTS_V3_RAW === 'object'
+      ? MINIGAME_SCRIPTS_V3_RAW[type] : null;
+    out[type] = {
+      intro: raw?.intro || ((heroineId) => fallbackMiniGameScene(type, 'intro', heroineId)),
+      rank1: raw?.rank1 || ((heroineId) => fallbackMiniGameScene(type, 'rank1', heroineId)),
+      rank2: raw?.rank2 || ((heroineId) => fallbackMiniGameScene(type, 'rank2', heroineId)),
+      rank3: raw?.rank3 || ((heroineId) => fallbackMiniGameScene(type, 'rank3', heroineId)),
+    };
+  }
+  return out;
+})();
+function academicSumOf(state) {
+  const s = state?.stats || {};
+  return (s.arts || 0) + (s.science || 0) + (s.culture || 0) + (s.misc || 0);
+}
+const FALLBACK_GRADUATION_PATHS_1999 = [
+  { id: 'elite_university', title: '东京顶尖大学', tier: 'S', icon: '🎓', badge: 'S', reqDesc: '学业总评极高', match: (s) => academicSumOf(s) >= 480 || ((s.history?.bestExamRank ?? 200) <= 5 && academicSumOf(s) >= 400), summary: '以优异的成绩考入东京的顶尖大学，星樱的传说又添一笔。', quote: '樱花树下立下的目标，终于抵达了。' },
+  { id: 'science_university', title: '国立大学理工学部', tier: 'S', icon: '🔬', badge: 'S', reqDesc: '理科与杂学出众', match: (s) => (s.stats.science || 0) >= 170 && (s.stats.misc || 0) >= 100, summary: '走进国立大学的理工学部，实验室的灯为你亮起。', quote: '公式的尽头，是新的世界。' },
+  { id: 'humanities_university', title: '国立大学文学部', tier: 'A', icon: '📚', badge: 'A', reqDesc: '文科与艺术出众', match: (s) => (s.stats.arts || 0) >= 170 && (s.stats.culture || 0) >= 100, summary: '在文学部的书页之间，开启属于你的故事。', quote: '故事，从这里继续写下去。' },
+  { id: 'art_university', title: '美术大学', tier: 'A', icon: '🎨', badge: 'A', reqDesc: '艺术与容姿出众', match: (s) => (s.stats.culture || 0) >= 170 && (s.stats.charm || 0) >= 100, summary: '背着画板走进美术大学，色彩就是你的语言。', quote: '把青春画成最亮的颜色。' },
+  { id: 'sports_university', title: '体育大学', tier: 'A', icon: '🏃', badge: 'A', reqDesc: '运动与根性出众', match: (s) => (s.stats.sports || 0) >= 170 && (s.stats.guts || 0) >= 100, summary: '体育大学的跑道上，你的汗水闪闪发光。', quote: '冲线之后，还有更远的跑道。' },
+  { id: 'prestigious_university', title: '知名私立大学', tier: 'A', icon: '🏫', badge: 'A', reqDesc: '学业总评优秀', match: (s) => academicSumOf(s) >= 360, summary: '考入知名私立大学，新生活的大门敞开了。', quote: '努力从来不会白费。' },
+  { id: 'club_recommendation', title: '社团推荐升学', tier: 'B', icon: '🎺', badge: 'B', reqDesc: '社团成绩突出', match: (s) => (s.stats.club || 0) >= 150, summary: '凭借社团三年的成绩获得推荐升学，热爱有了回响。', quote: '热爱，是最好的推荐信。' },
+  { id: 'creative_vocational', title: '创意专门学校', tier: 'B', icon: '✏️', badge: 'B', reqDesc: '艺术或容姿见长', match: (s) => (s.stats.culture || 0) >= 100 || (s.stats.charm || 0) >= 120, summary: '在创意专门学校里，把喜欢的事变成手艺。', quote: '喜欢的事，值得认真做一辈子。' },
+  { id: 'sports_vocational', title: '体育专门学校', tier: 'B', icon: '⚽', badge: 'B', reqDesc: '运动见长', match: (s) => (s.stats.sports || 0) >= 100, summary: '进入体育专门学校，向着职业的赛场前进。', quote: '汗水会带你去想去的地方。' },
+  { id: 'general_university', title: '地方大学', tier: 'B', icon: '🎒', badge: 'B', reqDesc: '学业总评达标', match: (s) => academicSumOf(s) >= 200, summary: '考入地方大学，在熟悉的节奏里稳步向前。', quote: '平凡的每一步，也是前进。' },
+  { id: 'ronin_retry', title: '再战一年', tier: 'C', icon: '🌱', badge: 'C', reqDesc: '学业尚需积累', match: (s) => academicSumOf(s) < 120, summary: '决定再用一年追赶梦想，星樱的樱花明年还会开。', quote: '晚开的花，也一样会盛放。' },
+  { id: 'normal_college', title: '普通大学', tier: 'C', icon: '🏫', badge: 'C', reqDesc: '顺利升学', match: () => true, summary: '顺利升入大学，三年的星樱生活画上句号，新篇章开始了。', quote: '毕业快乐，前路明亮。' },
+];
+export const GRADUATION_PATHS_1999 = Array.isArray(GRADUATION_PATHS_1999_RAW) && GRADUATION_PATHS_1999_RAW.length
+  ? GRADUATION_PATHS_1999_RAW : FALLBACK_GRADUATION_PATHS_1999;
+const FALLBACK_MODERN_CAREERS_2027 = [
+  { id: 'ai_founder', title: 'AI 前沿科技创始人', eraTag: '2027 · 前沿科技', icon: '🤖', badge: 'AI Founder', match: (s, g) => ((s.stats.science || 0) >= 170 && (s.stats.misc || 0) >= 120) || g?.id === 'science_university', headline: '创立了自己的 AI 公司', summary: '2027年，你创立的 AI 公司刚完成新一轮融资，办公室窗外是东京的夜景。' },
+  { id: 'quant_investor', title: '量化与跨境投资人', eraTag: '2027 · 全球金融', icon: '📈', badge: 'Quant', match: (s) => (s.stats.science || 0) >= 150 && (s.stats.misc || 0) >= 150, headline: '在量化与跨境投资领域站稳脚跟', summary: '屏幕上的曲线跨越时区，你冷静地做着跨越大陆的决策。' },
+  { id: 'professor_pi', title: '大学教授 · 实验室 PI', eraTag: '2027 · 学术', icon: '🎓', badge: 'Professor', match: (s, g) => academicSumOf(s) >= 550 || g?.id === 'elite_university', headline: '成为大学教授，带起了自己的实验室', summary: '讲台上，你把当年在星樱图书馆查到深夜的问题，讲给新一代学生听。' },
+  { id: 'spatial_architect', title: '空间建筑师 · 品牌总监', eraTag: '2027 · 空间美学', icon: '🏛️', badge: 'Architect', match: (s) => (s.stats.culture || 0) >= 170 && (s.stats.charm || 0) >= 120, headline: '主导的空间品牌刷屏了社交网络', summary: '你设计的空间成了年轻人打卡的圣地，光线和故事都被你安排得刚刚好。' },
+  { id: 'global_visual_curator', title: '全球视觉策展人', eraTag: '2027 · 全球策展', icon: '🖼️', badge: 'Curator', match: (s) => (s.stats.culture || 0) >= 150 && (s.stats.misc || 0) >= 100, headline: '在世界各地策展视觉艺术', summary: '从东京到巴黎，你策展的展览让不同文化的人在同一幅画面前停下脚步。' },
+  { id: 'independent_creator', title: '独立创作者 · 播客主理人', eraTag: '2027 · 内容创作', icon: '🎙️', badge: 'Creator', match: (s) => (s.stats.charm || 0) >= 150 && (s.stats.culture || 0) >= 100, headline: '经营着百万听众的播客', summary: '每周深夜，你的声音陪伴着无数人入睡，评论区总有人说“像回到了高中时代”。' },
+  { id: 'sports_rehab_producer', title: '运动康复师 · 纪录片制片', eraTag: '2027 · 体育纪实', icon: '🏅', badge: 'Producer', match: (s) => (s.stats.sports || 0) >= 160 && (s.stats.guts || 0) >= 100, headline: '拍的运动员纪录片拿了奖', summary: '镜头里是伤愈复出的选手，你比谁都懂那份不服输。' },
+  { id: 'digital_nomad_developer', title: '数字游民独立开发者', eraTag: '2027 · 远程世界', icon: '💻', badge: 'Indie Dev', match: (s) => (s.stats.science || 0) >= 120 && (s.stats.misc || 0) >= 100, headline: '带着笔记本走遍了世界', summary: '在京都的咖啡馆提交代码，在里斯本的海边发布新版本——自由是你的工位。' },
+  { id: 'education_mentor', title: '教育导师 · 社区创办人', eraTag: '2027 · 教育', icon: '🌸', badge: 'Mentor', match: (s) => (s.stats.arts || 0) >= 120 || (s.stats.charm || 0) >= 120, headline: '创办的学习社区帮了很多年轻人', summary: '你把自己当年摸索出的路，做成了照亮别人的灯。' },
+  { id: 'warm_local_entrepreneur', title: '温暖的本地创业者', eraTag: '2027 · 本地生活', icon: '🏠', badge: 'Local', match: () => true, headline: '在家乡开了一家温暖的小店', summary: '店门口挂着星樱的旧照片，常有老同学推门进来，笑着说“好久不见”。' },
+];
+export const MODERN_CAREERS_2027 = Array.isArray(MODERN_CAREERS_2027_RAW) && MODERN_CAREERS_2027_RAW.length
+  ? MODERN_CAREERS_2027_RAW : FALLBACK_MODERN_CAREERS_2027;
+const EPILOGUE_ROLES_2027 = {
+  shion: '大学文学教授', hina: '运动康复师', kanade: '图书馆馆长兼作家', reina: '品牌总监',
+  akira: '研究所首席研究员', yukari: '茶道文化策展人', natsuki: '游泳国家队教练', haruka: '绘本作家', solo: '星樱校友会主办人',
+};
+function fallbackEpilogue(heroineId) {
+  const isSolo = heroineId === 'solo';
+  const name = isSolo ? '大家' : v3HeroineName(heroineId);
+  const role = EPILOGUE_ROLES_2027[heroineId] || '老同学';
+  const lines = isSolo ? [
+    v3Beat('旁白', null, '2027年春天，星樱学园的旧校舍前，老同学们再次聚在了一起。'),
+    v3Beat('旁白', null, '三十年过去，樱花还是那株樱花，人却都走出了各自精彩的人生。'),
+    v3Beat('佐藤 健太', 'kenta', '嘿嘿，我就说吧，咱们班的人，个个都了不起！', 'happy'),
+    v3Beat('旁白', null, '有人成了教授，有人开了自己的店，有人的节目陪伴着千万人入睡。'),
+    v3Beat('旁白', null, '{player}站在树下，忽然想起1999年埋下的那只时间胶囊。'),
+    v3Beat('旁白', null, '胶囊打开的那一刻，十八岁的字迹和三十年后的笑声，重叠在了一起。'),
+    v3Beat('佐藤 健太', 'kenta', '下次……不，下个三十年，还在这里见！', 'happy'),
+    v3Beat('旁白', null, '樱花簌簌落下，像一场温柔的、迟到了三十年的掌声。'),
+    v3Beat('旁白', null, '星樱的故事，永远不会真正结束。'),
+    v3Beat('旁白', null, '——2027年，樱花树下，再会。'),
+  ] : [
+    v3Beat('旁白', null, `2027年，${name}已经是${role}了。`),
+    v3Beat(name, heroineId, '好久不见了呢，{nick}。', 'blush'),
+    v3Beat('旁白', null, '三十年的时光在她的眉眼间沉淀成了温柔的光。'),
+    v3Beat(name, heroineId, '你知道吗，这么多年，我一直留着星樱的那张照片。', 'normal'),
+    v3Beat('旁白', null, '手机相册翻到最深处，是樱花树下年轻的两个人。'),
+    v3Beat(name, heroineId, '世界变得好快啊——视频、AI、满天飞的消息……但有些事，一直没变。', 'happy'),
+    v3Beat(name, heroineId, '比如，我看到樱花的时候，还是会想起你。', 'blush'),
+    v3Beat('佐藤 健太', 'kenta', '哟——两位，三十年了还能让樱花树当电灯泡啊！', 'happy'),
+    v3Beat('旁白', null, '三个人笑作一团，像回到了1996年的那个春天。'),
+    v3Beat(name, heroineId, '{nick}，接下来的三十年，也请多多关照了。', 'happy'),
+  ];
+  return {
+    id: heroineId, title: isSolo ? '2027 · 星樱同窗会' : `2027 · 与${name}的再会`,
+    yearLabel: '2027 · 三十年后', cg: isSolo ? 'cg_epilogue_reunion' : `cg_epilogue_${heroineId}`,
+    bgm: 'epilogue_2027', partner2027Role: role, lines,
+  };
+}
+export const EPILOGUES_2027 = (() => {
+  const out = {};
+  for (const id of [...V3_ALL_IDS, 'solo']) {
+    const raw = EPILOGUES_2027_RAW && typeof EPILOGUES_2027_RAW === 'object' ? EPILOGUES_2027_RAW[id] : null;
+    out[id] = raw && typeof raw === 'object' ? raw : fallbackEpilogue(id);
+  }
+  return out;
+})();
+export const GALLERY_META_V3 = (() => {
+  if (Array.isArray(GALLERY_META_V3_RAW) && GALLERY_META_V3_RAW.length) return GALLERY_META_V3_RAW;
+  const oldById = new Map((Array.isArray(GALLERY_META) ? GALLERY_META : []).map((i) => [i?.id, i]));
+  const heroineOfCg = (cgId) => {
+    for (const id of V3_ALL_IDS) {
+      if (cgId === `cg_${id}_confession` || cgId.startsWith(`cg_${id}_`)
+        || cgId === `cg_epilogue_${id}` || CHARACTERS?.[id]?.signatureCG === cgId) return id;
+    }
+    return null;
+  };
+  const entries = Object.keys(CG_PATHS).map((id) => {
+    const old = oldById.get(id);
+    const isEpilogue = id.startsWith('cg_epilogue_');
+    const isMilestone = ['cg_school_trip_kyoto', 'cg_cultural_festival_stage', 'cg_club_nationals', 'cg_confession_tree', 'cg_haruka_hallway'].includes(id);
+    return {
+      id, type: 'cg',
+      tab: isEpilogue ? 'epilogue' : isMilestone ? 'milestone' : 'heroine',
+      heroineId: heroineOfCg(id),
+      title: old?.title && old.title !== id ? old.title : id,
+      image: CG_PATHS[id], desc: old?.desc || '', hint: old?.hint || '',
+    };
+  });
+  for (const id of [...V3_ALL_IDS, 'solo']) {
+    const eid = `ending_${id}`;
+    const old = oldById.get(eid) || oldById.get(id);
+    entries.push({
+      id: eid, type: 'ending', tab: 'ending', heroineId: id === 'solo' ? null : id,
+      title: old?.title && old.title !== eid ? old.title : `结局 · ${id}`,
+      image: CG_PATHS.cg_confession_tree, desc: old?.desc || '', hint: old?.hint || '',
+    });
+  }
+  return entries;
+})();
 
 const STAT_LIMITS = {
   arts: 250, science: 250, culture: 250, sports: 250, misc: 250,
@@ -278,15 +581,91 @@ function writeGallerySet(set) {
   }
 }
 
-function fillText(text, state) {
+export function getDisplayNameForHeroine(state, heroineId) {
+  const nick = state?.history?.nicknames?.[heroineId];
+  if (typeof nick === 'string' && nick) return nick;
+  return state?.playerName || '林 悠真';
+}
+
+function defaultHistory() {
+  return {
+    bestExamRank: 200, datesCompleted: 0, spotCounts: {}, giftsGiven: [],
+    bombsExploded: 0, v3EventsSeen: {}, nicknames: {}, nicknameAsked: {},
+    miniGameBest: {}, mostVisitedSpot: null,
+  };
+}
+
+function ensureHistory(state) {
+  if (!state.history || typeof state.history !== 'object' || Array.isArray(state.history)) {
+    state.history = defaultHistory();
+  }
+  const h = state.history;
+  const d = defaultHistory();
+  if (typeof h.bestExamRank !== 'number' || !Number.isFinite(h.bestExamRank)) h.bestExamRank = d.bestExamRank;
+  h.bestExamRank = clamp(Math.trunc(h.bestExamRank), 1, 200);
+  if (typeof h.datesCompleted !== 'number' || !Number.isFinite(h.datesCompleted)) h.datesCompleted = 0;
+  h.datesCompleted = Math.max(0, Math.trunc(h.datesCompleted));
+  if (!h.spotCounts || typeof h.spotCounts !== 'object' || Array.isArray(h.spotCounts)) h.spotCounts = {};
+  if (!Array.isArray(h.giftsGiven)) h.giftsGiven = [];
+  if (typeof h.bombsExploded !== 'number' || !Number.isFinite(h.bombsExploded)) {
+    h.bombsExploded = typeof state.bombExplosions === 'number' ? state.bombExplosions : 0;
+  }
+  h.bombsExploded = Math.max(0, Math.trunc(h.bombsExploded));
+  if (typeof state.bombExplosions === 'number') h.bombsExploded = Math.max(h.bombsExploded, state.bombExplosions);
+  if (!h.v3EventsSeen || typeof h.v3EventsSeen !== 'object' || Array.isArray(h.v3EventsSeen)) h.v3EventsSeen = {};
+  if (!h.nicknames || typeof h.nicknames !== 'object' || Array.isArray(h.nicknames)) h.nicknames = {};
+  if (!h.nicknameAsked || typeof h.nicknameAsked !== 'object' || Array.isArray(h.nicknameAsked)) h.nicknameAsked = {};
+  if (!h.miniGameBest || typeof h.miniGameBest !== 'object' || Array.isArray(h.miniGameBest)) h.miniGameBest = {};
+  if (typeof h.mostVisitedSpot !== 'string' || !h.mostVisitedSpot) {
+    h.mostVisitedSpot = mostVisitedSpotOf(state) || null;
+  }
+  return h;
+}
+
+function mostVisitedSpotOf(state) {
+  const counts = state?.history?.spotCounts;
+  if (!counts || typeof counts !== 'object') return null;
+  let best = null;
+  let bestCount = 0;
+  for (const [spot, count] of Object.entries(counts)) {
+    if (typeof count === 'number' && count > bestCount) { best = spot; bestCount = count; }
+  }
+  return best;
+}
+
+function recordDateInHistory(state, locationId) {
+  const h = ensureHistory(state);
+  h.datesCompleted += 1;
+  if (locationId) {
+    h.spotCounts[locationId] = (typeof h.spotCounts[locationId] === 'number' ? h.spotCounts[locationId] : 0) + 1;
+    h.mostVisitedSpot = mostVisitedSpotOf(state);
+  }
+}
+
+function recordMiniGameBest(state, type, score) {
+  const h = ensureHistory(state);
+  if (!type || typeof score !== 'number' || !Number.isFinite(score)) return;
+  const prev = h.miniGameBest[type];
+  const prevScore = typeof prev === 'number' ? prev : (typeof prev?.score === 'number' ? prev.score : -Infinity);
+  if (score > prevScore) h.miniGameBest[type] = score;
+}
+
+function fillText(text, state, heroineId) {
   if (typeof text !== 'string') return text;
   const name = state?.playerName || '林 悠真';
-  return text.split('{player}').join(name);
+  let out = text;
+  if (out.includes('{nick}')) {
+    out = out.split('{nick}').join(getDisplayNameForHeroine(state, heroineId));
+  }
+  if (out.includes('{player}')) {
+    out = out.split('{player}').join(name);
+  }
+  return out;
 }
 
 function formatBeat(beat, state) {
   if (!beat || typeof beat !== 'object') return beat;
-  return { ...beat, text: fillText(beat.text, state) };
+  return { ...beat, text: fillText(beat.text, state, beat.charId) };
 }
 
 function formatLines(lines, state) {
@@ -322,6 +701,12 @@ function formatScene(scene, state, extraMeta) {
   const copy = { ...scene };
   copy.lines = formatLines(scene.lines, state);
   copy.meta = { ...(scene.meta || {}), ...(extraMeta || {}) };
+  // V3 heroine theme BGM routing: heroine scenes default to theme_<heroineId>.
+  const bgmHeroine = copy.meta.heroineId || copy.meta.meetHeroineId
+    || copy.meta.signatureHeroineId || copy.meta.bombHeroineId || null;
+  if (!copy.bgm && bgmHeroine && HEROINE_IDS.includes(bgmHeroine)) {
+    copy.bgm = `theme_${bgmHeroine}`;
+  }
   if (scene.choice && Array.isArray(scene.choice.options)) {
     copy.choice = {
       ...scene.choice,
@@ -508,6 +893,16 @@ export function createNewGame({ playerName = '林 悠真', bloodType = 'O', club
     signatureSeen: [],
     lastSportsDash: null,
     lastDelinquentBattle: null,
+    history: {
+      bestExamRank: 200, datesCompleted: 0, spotCounts: {}, giftsGiven: [],
+      bombsExploded: 0, v3EventsSeen: {}, nicknames: {}, nicknameAsked: {},
+      miniGameBest: {}, mostVisitedSpot: null,
+    },
+    nicknameOffer: null,
+    lastStarlightShooterYear: null,
+    grad1999: null,
+    career2027: null,
+    epilogue2027: null,
   };
   return state;
 }
@@ -606,6 +1001,13 @@ function ensureState(state) {
   }
   if (state.lastSportsDash === undefined) state.lastSportsDash = null;
   if (state.lastDelinquentBattle === undefined) state.lastDelinquentBattle = null;
+  // ---- V2 -> V3 save migration: telemetry history, cleanly defaulted. ----
+  ensureHistory(state);
+  if (state.nicknameOffer === undefined) state.nicknameOffer = null;
+  if (state.lastStarlightShooterYear === undefined) state.lastStarlightShooterYear = null;
+  if (state.grad1999 === undefined) state.grad1999 = null;
+  if (state.career2027 === undefined) state.career2027 = null;
+  if (state.epilogue2027 === undefined) state.epilogue2027 = null;
   if (typeof state.bombExplosions !== 'number') state.bombExplosions = 0;
   if (typeof state.graduated !== 'boolean') state.graduated = Boolean(state.isGraduation && state.week >= TOTAL_WEEKS);
   state.version = 2;
@@ -768,6 +1170,7 @@ function updateBombs(state, { allowExplode, triggeredScenes, deltas }) {
       if (deltas) mergeDeltas(deltas, applyStatDeltas(state, { stress: 25 }));
       rec.bombExplosions = (rec.bombExplosions || 0) + 1;
       state.bombExplosions = (state.bombExplosions || 0) + 1;
+      state.history.bombsExploded = (state.history.bombsExploded || 0) + 1;
       resetBombContact(rec, state.week);
       notes.push(`${name}的炸弹爆炸了！流言在校园里传开……`);
       unlockSceneGallery(state, explodedScene);
@@ -859,6 +1262,7 @@ function checkSeasonalEvents(state, triggeredScenes, notes, deltas) {
       const exam = { week: state.week, score, rank, totalStudents: 200 };
       state.lastExam = exam;
       state.examHistory.push(exam);
+      if (rank < state.history.bestExamRank) state.history.bestExamRank = rank;
       const key = rank <= 10 ? 'exam_top' : rank <= 50 ? 'exam_mid' : 'exam_low';
       if (rank <= 10) {
         for (const id of VISIBLE_HEROINES) {
@@ -964,6 +1368,278 @@ function birthdayChoicesFor(state, heroineId) {
   return deterministicRotate(picks.slice(0, 3), `${heroineId}:${state.week}:${state.seed ?? ''}`);
 }
 
+// ---------------------------------------------------------------------------
+// V3: nickname system, seasonal/milestone CG events, V3 mini-game resolver
+// ---------------------------------------------------------------------------
+
+function playerFirstName(state) {
+  const full = String(state?.playerName || '林 悠真').trim();
+  const parts = full.split(/\s+/).filter(Boolean);
+  if (parts.length > 1) return parts[parts.length - 1];
+  if (full.length > 2) return full.slice(1);
+  return full || '悠真';
+}
+
+function nicknameEventFor(state, heroineId) {
+  let ev = NICKNAME_EVENTS?.[heroineId];
+  if (typeof ev === 'function') {
+    for (const arg of [heroineId, state]) {
+      try { const r = ev(arg); if (r && typeof r === 'object') { ev = r; break; } } catch { /* next */ }
+    }
+  }
+  if (!ev || typeof ev !== 'object') return { bg: 'bg_campus_spring', bgm: `theme_${heroineId}`, intro: [], options: [] };
+  const copy = clone(ev);
+  const out = copy && typeof copy === 'object' ? copy : { ...ev };
+  if (Array.isArray(out.intro)) out.intro = formatLines(out.intro, state);
+  if (!out.bgm) out.bgm = `theme_${heroineId}`;
+  return out;
+}
+
+function computeNicknameOffer(state) {
+  ensureHistory(state);
+  if (state.nicknameOffer?.heroineId && !state.history.nicknameAsked[state.nicknameOffer.heroineId]) {
+    return state.nicknameOffer;
+  }
+  for (const id of HEROINE_IDS) {
+    if (state.history.nicknameAsked[id]) continue;
+    let eligible = false;
+    if (id === 'haruka') {
+      eligible = (state.haruka?.actIndex || 0) >= 9;
+    } else {
+      const rec = state.heroines?.[id];
+      eligible = Boolean(rec?.met && rec.affection >= 65 && rec.heartbeat >= 48);
+    }
+    if (eligible) return { heroineId: id, event: nicknameEventFor(state, id) };
+  }
+  return null;
+}
+
+function refreshNicknameOffer(state) {
+  const offer = computeNicknameOffer(state);
+  state.nicknameOffer = offer;
+  return offer ? { ...offer } : null;
+}
+
+export function resolveNicknameChoice(state, heroineId, optionId, customNickname) {
+  ensureState(state);
+  if (!HEROINE_IDS.includes(heroineId)) {
+    return { nickname: state.playerName, lines: [], heroineId: heroineId || null, deltas: { affection: 0, heartbeat: 0 } };
+  }
+  let ev = NICKNAME_EVENTS?.[heroineId];
+  if (typeof ev === 'function') {
+    for (const arg of [heroineId, state]) {
+      try { const r = ev(arg); if (r && typeof r === 'object') { ev = r; break; } } catch { /* next */ }
+    }
+  }
+  const options = Array.isArray(ev?.options) ? ev.options : [];
+  const option = options.find((o) => o && o.id === optionId) || null;
+  const expandTemplate = (value) => String(value)
+    .split('{playerFirst}').join(playerFirstName(state))
+    .split('{player}').join(state.playerName)
+    .split('{nick}').join(playerFirstName(state));
+  let nickname;
+  if (typeof customNickname === 'string' && customNickname.trim()) {
+    nickname = expandTemplate(customNickname.trim());
+  } else if (option && typeof option.nickname === 'string' && option.nickname) {
+    nickname = expandTemplate(option.nickname);
+  } else if (optionId === 'keep_name' || optionId === 'keep' || optionId === 'original') {
+    nickname = state.playerName;
+  } else {
+    nickname = state.playerName;
+  }
+  state.history.nicknames[heroineId] = nickname;
+  state.history.nicknameAsked[heroineId] = true;
+  const applied = applyHeroineDeltas(state, heroineId, 6, 10);
+  if (heroineId !== 'haruka' && state.heroines[heroineId]) {
+    resetBombContact(state.heroines[heroineId], state.week);
+  }
+  if (state.nicknameOffer?.heroineId === heroineId) state.nicknameOffer = null;
+  const rawReply = option?.reply || option?.replyLines || option?.lines || null;
+  let lines = rawReply
+    ? linesFromEntry(rawReply, state, heroineId, null)
+    : [];
+  if (!lines.length) {
+    lines = formatLines([{
+      speaker: v3HeroineName(heroineId), charId: heroineId, expr: 'blush',
+      text: '{nick}……嗯，这样叫你，我很开心。',
+    }], state);
+  }
+  // Any beat not carrying the heroine as charId may still hold a raw {nick}.
+  lines = lines.map((b) => (b && typeof b.text === 'string' && b.text.includes('{nick}')
+    ? { ...b, text: b.text.split('{nick}').join(nickname) } : b));
+  const deltas = {
+    affection: applied.affection, heartbeat: applied.heartbeat,
+    affectionDelta: applied.affection, heartbeatDelta: applied.heartbeat,
+  };
+  return { nickname, lines, heroineId, deltas };
+}
+
+function v3SeenKey(heroineId, kind) {
+  return `${heroineId}_${kind}`;
+}
+
+function heroineAffinityScore(state, id) {
+  if (id === 'haruka') return (state.haruka?.affection || 0) + (state.haruka?.heartbeat || 0) * 0.8;
+  const rec = state.heroines?.[id];
+  return rec ? rec.affection + rec.heartbeat * 0.8 : -1;
+}
+
+function highestMetHeroineId(state) {
+  let best = null;
+  let bestScore = -Infinity;
+  for (const id of VISIBLE_HEROINES) {
+    if (!state.heroines?.[id]?.met) continue;
+    const score = heroineAffinityScore(state, id);
+    if (score > bestScore) { bestScore = score; best = id; }
+  }
+  return best || 'shion';
+}
+
+function pickV3Heroine(state, kind) {
+  const candidates = [];
+  for (const id of VISIBLE_HEROINES) {
+    if (!state.heroines?.[id]?.met) continue;
+    if (state.history.v3EventsSeen[v3SeenKey(id, kind)] !== undefined) continue;
+    candidates.push(id);
+  }
+  if ((state.haruka?.actIndex || 0) >= 4 && state.history.v3EventsSeen[v3SeenKey('haruka', kind)] === undefined) {
+    candidates.push('haruka');
+  }
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => (heroineAffinityScore(state, b) - heroineAffinityScore(state, a))
+    || (HEROINE_IDS.indexOf(a) - HEROINE_IDS.indexOf(b)));
+  return candidates[0];
+}
+
+function triggerV3CgEvent(state, heroineId, kind, triggeredScenes, notes) {
+  if (!heroineId || !kind) return null;
+  if (state.history.v3EventsSeen[v3SeenKey(heroineId, kind)] !== undefined) return null;
+  const raw = V3_CG_EVENTS?.[heroineId]?.[kind];
+  const scene = formatScene(
+    resolveHeroineScene(raw, state, heroineId, `v3_${heroineId}_${kind}`),
+    state, { eventKey: `v3_${kind}`, v3Kind: kind, v3HeroineId: heroineId, heroineId },
+  );
+  if (!scene.cg) scene.cg = `cg_${heroineId}_${kind}`;
+  if (!scene.bgm) scene.bgm = `theme_${heroineId}`;
+  state.history.v3EventsSeen[v3SeenKey(heroineId, kind)] = state.week;
+  unlockInState(state, scene.cg);
+  unlockSceneGallery(state, scene);
+  if (triggeredScenes) triggeredScenes.push(scene);
+  if (notes) notes.push(scene.title || `v3_${kind}`);
+  return scene;
+}
+
+function checkV3SeasonalEvents(state, triggeredScenes, notes) {
+  const cal = getCalendarInfo(state.week);
+  let kind = null;
+  if (cal.month === 8 && (cal.weekOfMonth === 2 || cal.weekOfMonth === 3)) kind = 'summer';
+  else if ((cal.month === 12 && cal.weekOfMonth === 4) || (cal.month === 1 && cal.weekOfMonth === 1)) kind = 'winter';
+  if (!kind) return null;
+  const heroineId = pickV3Heroine(state, kind);
+  if (!heroineId) return null;
+  return triggerV3CgEvent(state, heroineId, kind, triggeredScenes, notes);
+}
+
+function checkV3MilestoneEvents(state, triggeredScenes, notes) {
+  const keys = seasonalEventsForWeek(state.week).map((e) => e.key);
+  let map = null;
+  if (keys.includes('school_trip')) map = ['school_trip_kyoto', 'cg_school_trip_kyoto'];
+  else if (keys.includes('cultural_festival')) map = ['cultural_festival_stage', 'cg_cultural_festival_stage'];
+  else if (keys.includes('club_national')) map = ['club_nationals', 'cg_club_nationals'];
+  if (!map) return null;
+  const [milestoneKey, cg] = map;
+  if (state.history.v3EventsSeen[cg] || state.history.v3EventsSeen[`milestone_${milestoneKey}`]) return null;
+  const raw = V3_MILESTONE_CG_EVENTS?.[milestoneKey];
+  const scene = formatScene(
+    resolveSceneEntry(raw, { state, week: state.week }, `v3_${milestoneKey}`),
+    state, { eventKey: `v3_milestone_${milestoneKey}`, milestoneKey, milestoneCg: cg },
+  );
+  if (!scene.cg) scene.cg = cg;
+  state.history.v3EventsSeen[cg] = state.week;
+  state.history.v3EventsSeen[`milestone_${milestoneKey}`] = state.week;
+  unlockInState(state, cg);
+  unlockSceneGallery(state, scene);
+  triggeredScenes.push(scene);
+  notes.push(scene.title || milestoneKey);
+  return scene;
+}
+
+function v3MiniGameLines(entry, state, heroineId, fallbackText) {
+  if (!entry) return fallbackText ? [{ speaker: '旁白', charId: null, text: fallbackText }] : [];
+  if (Array.isArray(entry)) return formatLines(entry, state);
+  if (typeof entry === 'function') {
+    for (const arg of [heroineId, state, undefined]) {
+      try {
+        const r = entry(arg);
+        if (Array.isArray(r)) return formatLines(r, state);
+        if (r && typeof r === 'object' && Array.isArray(r.lines)) return formatLines(r.lines, state);
+      } catch { /* try next convention */ }
+    }
+    return fallbackText ? [{ speaker: '旁白', charId: null, text: fallbackText }] : [];
+  }
+  if (typeof entry === 'object' && Array.isArray(entry.lines)) return formatLines(entry.lines, state);
+  return linesFromEntry(entry, state, heroineId, fallbackText);
+}
+
+export function resolveV3MiniGame(state, type, result = {}) {
+  ensureState(state);
+  const opts = result && typeof result === 'object' ? result : {};
+  if (type === 'sports_dash') {
+    const scene = resolveSportsDash(state, opts);
+    return { type, rank: scene.rank, score: scene.score, deltas: scene.deltas, lines: scene.lines, scene };
+  }
+  if (type === 'delinquent_battle') {
+    const won = typeof opts.won === 'boolean' ? opts.won : opts.rank === 1;
+    const scene = resolveDelinquentBattle(state, opts.heroineId || null, { ...opts, won });
+    return { type, rank: won ? 1 : 3, score: typeof opts.score === 'number' ? opts.score : (opts.hpRemaining || 0), deltas: scene.deltas, lines: scene.lines, scene };
+  }
+  const known = ['goldfish_scoop', 'pillow_fight', 'cultural_rhythm', 'starlight_shooter'];
+  if (!known.includes(type)) {
+    return { type: type || null, rank: 3, score: 0, deltas: { statDelta: {}, affection: 0, heartbeat: 0 }, lines: [] };
+  }
+  let rank = [1, 2, 3].includes(Number(opts.rank)) ? Number(opts.rank) : null;
+  const rawScore = [opts.score, opts.fishCaught, opts.hits, opts.bellsCollected, opts.maxCombo]
+    .find((v) => typeof v === 'number' && Number.isFinite(v));
+  if (!rank) rank = typeof rawScore === 'number' ? (rawScore >= 80 ? 1 : rawScore >= 40 ? 2 : 3) : 3;
+  const score = typeof rawScore === 'number' ? rawScore : ({ 1: 100, 2: 70, 3: 40 }[rank]);
+  const heroineId = (typeof opts.heroineId === 'string' && HEROINE_IDS.includes(opts.heroineId)) ? opts.heroineId
+    : (typeof state.pendingMiniGame?.heroineId === 'string' && HEROINE_IDS.includes(state.pendingMiniGame.heroineId)
+      ? state.pendingMiniGame.heroineId
+      : (state.lastDateContext?.heroineId || null));
+  const statTables = {
+    goldfish_scoop: { 1: { charm: 6, guts: 3, misc: 2 }, 2: { charm: 4, guts: 2 }, 3: { charm: 2, guts: 1 } },
+    pillow_fight: { 1: { guts: 6, sports: 5 }, 2: { guts: 4, sports: 3 }, 3: { guts: 2, sports: 1 } },
+    cultural_rhythm: { 1: { culture: 7, charm: 5 }, 2: { culture: 5, charm: 3 }, 3: { culture: 2, charm: 1 } },
+    starlight_shooter: { 1: { misc: 6, guts: 4, charm: 3 }, 2: { misc: 4, guts: 2, charm: 1 }, 3: { misc: 2, guts: 1 } },
+  };
+  const heroGains = { 1: [8, 6], 2: [5, 3], 3: [2, 1] }[rank];
+  const stats = applyStatDeltas(state, statTables[type][rank]);
+  let aff = { affection: 0, heartbeat: 0 };
+  if (heroineId) {
+    aff = applyHeroineDeltas(state, heroineId, heroGains[0], heroGains[1]);
+    if (heroineId !== 'haruka' && state.heroines[heroineId]) resetBombContact(state.heroines[heroineId], state.week);
+  } else {
+    for (const id of VISIBLE_HEROINES) {
+      if (state.heroines[id]?.met) {
+        applyHeroineDeltas(state, id, heroGains[0], heroGains[1]);
+        resetBombContact(state.heroines[id], state.week);
+      }
+    }
+    aff = { affection: heroGains[0], heartbeat: heroGains[1] };
+  }
+  recordMiniGameBest(state, type, score);
+  if (state.pendingMiniGame?.type === type) state.pendingMiniGame = null;
+  state.lastV3MiniGame = { type, rank, score, week: state.week };
+  const entry = MINIGAME_SCRIPTS_V3?.[type]?.[`rank${rank}`];
+  const lines = v3MiniGameLines(entry, state, heroineId, '小游戏结束了，留下了闪闪发光的回忆。');
+  const deltas = {
+    statDelta: { ...stats }, ...stats,
+    affection: aff.affection, heartbeat: aff.heartbeat,
+    affectionDelta: aff.affection, heartbeatDelta: aff.heartbeat,
+  };
+  return { type, heroineId: heroineId || null, rank, score, deltas, lines };
+}
+
 function computeV2WeeklyOffers(state, triggeredScenes, notes) {
   state.pendingMiniGame = null;
   state.walkHomeOffer = null;
@@ -986,6 +1662,22 @@ function computeV2WeeklyOffers(state, triggeredScenes, notes) {
       unlockSceneGallery(state, intro);
     }
     notes.push('体育祭短跑小游戏即将开始！');
+  }
+
+  // V3 mini-game hooks (each seasonal week is distinct from Sports Festival).
+  if (!state.pendingMiniGame && weekEvents.some((e) => e.key === 'summer_fireworks')) {
+    state.pendingMiniGame = { type: 'goldfish_scoop', year: cal.year, heroineId: highestMetHeroineId(state) };
+    notes.push('夏日花火大会的捞金鱼小游戏即将开始！');
+  }
+  if (!state.pendingMiniGame && ((cal.year === 2 && cal.month === 10 && cal.weekOfMonth === 2)
+    || weekEvents.some((e) => e.key === 'school_trip'))) {
+    state.pendingMiniGame = { type: 'pillow_fight', year: cal.year, heroineId: highestMetHeroineId(state) };
+    notes.push('修学旅行的枕头大战小游戏即将开始！');
+  }
+  if (!state.pendingMiniGame && ((cal.month === 11 && cal.weekOfMonth === 2)
+    || weekEvents.some((e) => e.key === 'cultural_festival'))) {
+    state.pendingMiniGame = { type: 'cultural_rhythm', year: cal.year, heroineId: highestMetHeroineId(state) };
+    notes.push('文化祭节奏舞台小游戏即将开始！');
   }
 
   // Birthdays: first met heroine whose birthdayWeek matches this week.
@@ -1047,7 +1739,7 @@ export function executeWeeklyAction(state, actionId) {
     return {
       state, outcome: 'success', deltas: {}, logText: '毕业之日已经到来。',
       triggeredScenes: [], scheduledDateToday, isGraduation: true,
-      pendingMiniGame: null, walkHomeOffer: null, birthdayOffer: null, incomingCall: null,
+      pendingMiniGame: null, walkHomeOffer: null, birthdayOffer: null, incomingCall: null, nicknameOffer: null,
     };
   }
 
@@ -1103,9 +1795,12 @@ export function executeWeeklyAction(state, actionId) {
   notes.push(...updateBombs(state, { allowExplode: true, triggeredScenes, deltas }));
   checkIntroductions(state, triggeredScenes, notes);
   checkSeasonalEvents(state, triggeredScenes, notes, deltas);
+  checkV3SeasonalEvents(state, triggeredScenes, notes);
+  checkV3MilestoneEvents(state, triggeredScenes, notes);
   computeV2WeeklyOffers(state, triggeredScenes, notes);
   checkAllSignatureCGs(state, triggeredScenes);
   checkHarukaAct(state, actionId, triggeredScenes, notes);
+  const nicknameOffer = refreshNicknameOffer(state);
 
   const isGraduation = state.week >= TOTAL_WEEKS;
   if (isGraduation) state.isGraduation = true;
@@ -1130,6 +1825,7 @@ export function executeWeeklyAction(state, actionId) {
     birthdayOffer: state.birthdayOffer
       ? { ...state.birthdayOffer, choices: state.birthdayOffer.choices ? state.birthdayOffer.choices.map((c) => ({ ...c })) : state.birthdayOffer.choices } : null,
     incomingCall: state.incomingCall ? { ...state.incomingCall } : null,
+    nicknameOffer,
   };
 }
 
@@ -1264,6 +1960,8 @@ export function startScheduledDate(state) {
       },
       heroineId: null, locationId: null, bombDefused: false,
       tier: 'friendly', dateTier: 'friendly', postDateWalkAvailable: false, delinquentEncounter: false,
+      v3CgScene: null, v3Scene: null, triggeredScenes: [], starlightShooter: false,
+      pendingMiniGame: null, nicknameOffer: null,
     };
   }
   const { heroineId, locationId } = scheduled;
@@ -1287,6 +1985,7 @@ export function startScheduledDate(state) {
     applyHeroineDeltas(state, heroineId, fav ? 8 : disliked ? 1 : 5, fav ? 6 : disliked ? 0 : 3);
     applyStatDeltas(state, { stress: -4 });
     resetBombContact(rec, state.week);
+    recordDateInHistory(state, locationId);
   }
 
   let defusedLines = [];
@@ -1304,6 +2003,29 @@ export function startScheduledDate(state) {
   state.postDateWalkAvailable = postDateWalkAvailable;
   state.delinquentEncounter = delinquentEncounter;
 
+  // V3 heartbeat-date CG (once per heroine, affection >= 76).
+  let v3CgScene = null;
+  if (rec && tier === 'heartbeat' && Math.max(affectionBefore, rec.affection) >= 76) {
+    v3CgScene = triggerV3CgEvent(state, heroineId, 'date', null, null);
+  }
+
+  // V3 starlight_shooter: ~35% on amusement/cafe dates when no delinquent
+  // battle triggered, at most once per school year. The roll is derived
+  // from a hash so it never disturbs the save-compatible LCG sequence.
+  let starlightShooter = false;
+  const calNow = getCalendarInfo(state.week);
+  if (rec && (locationId === 'amusement' || locationId === 'cafe')
+    && !delinquentEncounter && !state.pendingMiniGame
+    && state.lastStarlightShooterYear !== calNow.year) {
+    const roll = hashSeed(`${state.seed ?? ''}:${state.week}:${heroineId}:starlight_shooter`) / 4294967296;
+    if (roll < 0.35) {
+      starlightShooter = true;
+      state.pendingMiniGame = { type: 'starlight_shooter', heroineId, locationId, year: calNow.year };
+      state.lastStarlightShooterYear = calNow.year;
+    }
+  }
+  const nicknameOffer = refreshNicknameOffer(state);
+
   state.lastDateContext = {
     heroineId, locationId, sceneId: scene.id, week: state.week, tier,
     postDateWalkAvailable, delinquentEncounter,
@@ -1315,6 +2037,11 @@ export function startScheduledDate(state) {
   return {
     scene, heroineId, locationId, bombDefused, defusedLines,
     tier, dateTier: tier, postDateWalkAvailable, delinquentEncounter,
+    v3CgScene, v3Scene: v3CgScene,
+    triggeredScenes: v3CgScene ? [v3CgScene] : [],
+    starlightShooter,
+    pendingMiniGame: state.pendingMiniGame ? { ...state.pendingMiniGame } : null,
+    nicknameOffer,
   };
 }
 
@@ -1368,6 +2095,8 @@ export function resolveDelinquentBattle(state, heroineId, outcome) {
     raw = DELINQUENT_BATTLE_SCRIPTS?.loseInfirmary || DELINQUENT_BATTLE_SCRIPTS?.lose;
   }
   state.lastDelinquentBattle = { heroineId: id, won, hpRemaining: typeof opts.hpRemaining === 'number' ? opts.hpRemaining : null, week: state.week };
+  if (typeof opts.hpRemaining === 'number') recordMiniGameBest(state, 'delinquent_battle', opts.hpRemaining);
+  if (typeof opts.score === 'number') recordMiniGameBest(state, 'delinquent_battle', opts.score);
   const scene = formatScene(
     resolveHeroineScene(raw, state, id, won ? `delinquent_win_${id}` : `delinquent_lose_${id}`),
     state, { eventKey: won ? 'delinquent_win' : 'delinquent_lose', heroineId: id },
@@ -1395,6 +2124,7 @@ export function resolveSportsDash(state, result) {
   }
   state.pendingMiniGame = null;
   state.lastSportsDash = { rank, score, week: state.week };
+  recordMiniGameBest(state, 'sports_dash', score);
   const scene = formatScene(
     resolveHeroineScene(SPORTS_DASH_SCRIPTS?.[`rank${rank}`], state, null, `sports_dash_rank${rank}`),
     state, { eventKey: `sports_dash_rank${rank}`, rank, score },
@@ -1439,6 +2169,7 @@ export function resolveBirthdayGift(state, heroineId, giftId) {
   const gains = { great: [14, 10], ok: [6, 4], awkward: [-4, -3] }[tier];
   const applied = applyHeroineDeltas(state, id, gains[0], gains[1]);
   resetBombContact(state.heroines[id], state.week);
+  if (giftId) state.history.giftsGiven.push(giftId);
   if (state.birthdayOffer?.heroineId === id) state.birthdayOffer = null;
   const entry = BIRTHDAY_SCENES?.[id]?.[tier] || BIRTHDAY_SCENES?.[id]?.ok;
   const lines = linesFromEntry(entry, state, id, tier === 'great' ? '好喜欢，谢谢你！' : tier === 'awkward' ? '啊……谢谢。' : '谢谢你，我很开心。');
@@ -1563,7 +2294,8 @@ export function resolveSceneChoice(state, scene, optionId) {
     statDelta: { ...appliedStats },
     ...appliedStats,
   };
-  return { replyLines: formatLines(option.replyLines, state), deltas };
+  const nicknameOffer = refreshNicknameOffer(state);
+  return { replyLines: formatLines(option.replyLines, state), deltas, nicknameOffer };
 }
 
 // ---------------------------------------------------------------------------
@@ -1590,6 +2322,94 @@ function meetsConfession(state, id) {
     if ((state.stats[k] || 0) < need) return false;
   }
   return true;
+}
+
+function cleanPathEntry(entry) {
+  if (!entry || typeof entry !== 'object') return entry;
+  const { match, ...rest } = entry;
+  void match;
+  return { ...rest };
+}
+
+export function evaluateGraduation1999(state) {
+  ensureState(state);
+  const paths = Array.isArray(GRADUATION_PATHS_1999) ? GRADUATION_PATHS_1999 : [];
+  for (const path of paths) {
+    if (!path || typeof path !== 'object') continue;
+    try {
+      if (typeof path.match !== 'function' || path.match(state)) return cleanPathEntry(path);
+    } catch { /* a broken matcher never blocks graduation */ }
+  }
+  const last = paths[paths.length - 1];
+  if (last) return cleanPathEntry(last);
+  return {
+    id: 'normal_college', title: '普通大学', tier: 'C', icon: '🏫', badge: 'C',
+    reqDesc: '顺利升学', summary: '顺利升入大学，新篇章开始了。', quote: '毕业快乐，前路明亮。',
+  };
+}
+
+export function evaluateCareer2027(state, grad1999) {
+  ensureState(state);
+  const grad = grad1999 || evaluateGraduation1999(state);
+  const paths = Array.isArray(MODERN_CAREERS_2027) ? MODERN_CAREERS_2027 : [];
+  for (const path of paths) {
+    if (!path || typeof path !== 'object') continue;
+    try {
+      if (typeof path.match !== 'function' || path.match(state, grad)) return cleanPathEntry(path);
+    } catch { /* ignore broken matchers */ }
+  }
+  const last = paths[paths.length - 1];
+  if (last) return cleanPathEntry(last);
+  return {
+    id: 'warm_local_entrepreneur', title: '温暖的本地创业者', eraTag: '2027 · 本地生活',
+    icon: '🏠', badge: 'Local', headline: '在家乡开了一家温暖的小店',
+    summary: '店门口挂着星樱的旧照片，常有老同学推门进来。',
+  };
+}
+
+export function getEpilogue2027(state, endingId, grad1999, career2027) {
+  ensureState(state);
+  let id = typeof endingId === 'string' && endingId ? endingId : 'solo';
+  if (id.startsWith('ending_')) id = id.slice('ending_'.length);
+  if (!EPILOGUES_2027?.[id]) id = 'solo';
+  let entry = EPILOGUES_2027?.[id];
+  if (typeof entry === 'function') {
+    for (const args of [[state, id, grad1999, career2027], [id], []]) {
+      try { const r = entry(...args); if (r && typeof r === 'object') { entry = r; break; } } catch { /* next */ }
+    }
+  }
+  if (!entry || typeof entry !== 'object') entry = fallbackEpilogue(id);
+  const copy = { ...entry, id: entry.id || id };
+  copy.yearLabel = entry.yearLabel || '2027 · 三十年后';
+  copy.cg = entry.cg || (id === 'solo' ? 'cg_epilogue_reunion' : `cg_epilogue_${id}`);
+  copy.bgm = entry.bgm || 'epilogue_2027';
+  copy.lines = formatLines(Array.isArray(entry.lines) ? entry.lines : [], state);
+  return copy;
+}
+
+export function buildTimeCapsuleLines(state, heroineId, grad1999, career2027) {
+  ensureState(state);
+  if (buildTimeCapsuleLinesRaw) {
+    try {
+      const raw = buildTimeCapsuleLinesRaw(state, heroineId, grad1999, career2027);
+      if (Array.isArray(raw) && raw.length) return formatLines(raw, state);
+    } catch { /* fall through to the built-in capsule */ }
+  }
+  const h = state.history;
+  const clubLabel = state.clubLabel || CLUB_LABELS[state.club] || '社团';
+  const mostSpot = h.mostVisitedSpot || mostVisitedSpotOf(state) || '樱花坡道';
+  const nick = heroineId && heroineId !== 'solo' ? getDisplayNameForHeroine(state, heroineId) : state.playerName;
+  const speakerName = heroineId && HEROINE_IDS.includes(heroineId) ? v3HeroineName(heroineId) : '旁白';
+  const charId = heroineId && HEROINE_IDS.includes(heroineId) ? heroineId : null;
+  const lines = [
+    { speaker: '旁白', charId: null, expr: 'normal', text: '2027年，1999年埋在樱花树下的星樱时间胶囊，终于被打开了。' },
+    { speaker: '旁白', charId: null, expr: 'normal', text: `胶囊里有一张${clubLabel}的合影，还有一张写着“最好的一次考试，第${h.bestExamRank}名”的纸条。` },
+    { speaker: speakerName, charId, expr: 'happy', text: `这三年，我们一共出门约会了${h.datesCompleted}次呢，${nick}。` },
+    { speaker: '旁白', charId: null, expr: 'normal', text: `去得最多的地方是「${mostSpot}」，胶囊里还夹着一张那里的旧票根。` },
+    { speaker: speakerName, charId, expr: 'normal', text: h.bombsExploded > 0 ? `虽然也有过${h.bombsExploded}次差点错过彼此的危机……但我们还是走到了今天。` : '这三年一次危机都没有错过彼此，真的很幸运。' },
+    { speaker: speakerName, charId, expr: 'blush', text: grad1999 && career2027 ? `从${grad1999.title}到${career2027.title}——${nick}，谢谢你陪我走这么远。` : `${nick}，谢谢你陪我走这么远。` },
+  ];
+  return formatLines(lines, state);
 }
 
 export function resolveGraduation(state) {
@@ -1648,14 +2468,56 @@ export function resolveGraduation(state) {
     };
   }
 
+  // V3: bespoke confession CG + 1999 destination + 2027 career/epilogue.
+  const confessionCg = endingId === 'solo' ? 'cg_confession_tree'
+    : (CONFESSION_CG_MAP[endingId] || `cg_${endingId}_confession`);
+  ending.cg = confessionCg;
+  if (ending.scene && typeof ending.scene === 'object') {
+    ending.scene = { ...ending.scene, cg: confessionCg };
+  }
+  const grad1999 = evaluateGraduation1999(state);
+  const career2027 = evaluateCareer2027(state, grad1999);
+  const epilogue2027 = getEpilogue2027(state, endingId, grad1999, career2027);
+  const epilogueCg = epilogue2027.cg || (endingId === 'solo' ? 'cg_epilogue_reunion' : `cg_epilogue_${endingId}`);
+  const timeCapsuleLines = buildTimeCapsuleLines(state, endingId, grad1999, career2027);
+  const lifeCard = {
+    playerName: state.playerName,
+    endingId,
+    heroineId: endingId === 'solo' ? null : endingId,
+    heroineName: endingId === 'solo' ? null : v3HeroineName(endingId),
+    nickname: endingId === 'solo' ? state.playerName : getDisplayNameForHeroine(state, endingId),
+    club: state.club,
+    clubLabel: state.clubLabel || CLUB_LABELS[state.club] || state.club,
+    confessionCg,
+    epilogueCg,
+    grad1999Id: grad1999?.id || null,
+    grad1999Title: grad1999?.title || null,
+    career2027Id: career2027?.id || null,
+    career2027Title: career2027?.title || null,
+    grad1999,
+    career2027,
+    bestExamRank: state.history.bestExamRank,
+    datesCompleted: state.history.datesCompleted,
+    mostVisitedSpot: state.history.mostVisitedSpot || null,
+    giftsGiven: [...state.history.giftsGiven],
+    bombsExploded: state.history.bombsExploded,
+    miniGameBest: { ...state.history.miniGameBest },
+  };
+  Object.assign(ending, { grad1999, career2027, epilogue2027, timeCapsuleLines, lifeCard });
+
   state.graduated = true;
   state.isGraduation = true;
   state.endingId = endingId;
   state.ending = ending;
+  state.grad1999 = grad1999;
+  state.career2027 = career2027;
+  state.epilogue2027 = epilogue2027;
   unlockInState(state, endingId);
   unlockInState(state, `ending_${endingId}`);
   unlockInState(state, ending.cg || 'cg_confession_tree');
   unlockInState(state, 'cg_confession_tree');
+  unlockInState(state, confessionCg);
+  unlockInState(state, epilogueCg);
   if (Array.isArray(GALLERY_META)) {
     for (const item of GALLERY_META) {
       if (item && (item.id === endingId || item.id === `ending_${endingId}`
@@ -1681,20 +2543,27 @@ export function unlockGalleryItem(id) {
 
 export function getGalleryStatus() {
   const set = readGallerySet();
-  const base = Array.isArray(GALLERY_META) && GALLERY_META.length
-    ? GALLERY_META
+  // V3: 61 items (52 CGs + 9 endings). Real GALLERY_META_V3 wins when the
+  // story module provides it; otherwise the catalog is synthesised here
+  // from CG_PATHS, keeping every V2 GALLERY_META id/title intact.
+  const base = Array.isArray(GALLERY_META_V3) && GALLERY_META_V3.length
+    ? GALLERY_META_V3
     : [
       ...Object.entries(CG_PATHS).map(([id, image]) => ({ id, type: 'cg', title: id, image, desc: '' })),
       ...[...VISIBLE_HEROINES, 'haruka', 'solo'].map((id) => ({
         id: `ending_${id}`, type: 'ending', title: `结局 · ${id}`, image: CG_PATHS.cg_confession_tree, desc: '',
       })),
     ];
-  const status = base.map((item) => ({ ...item, unlocked: set.has(item.id) }));
-  for (const id of set) {
-    if (!status.some((i) => i.id === id)) {
-      status.push({ id, type: 'cg', title: id, image: '', desc: '', unlocked: true });
-    }
-  }
+  const status = base.map((item) => {
+    const unlocked = set.has(item.id)
+      || (item.type === 'ending' && typeof item.id === 'string' && item.id.startsWith('ending_')
+        && set.has(item.id.slice('ending_'.length)));
+    return {
+      ...item,
+      image: item.image || (item.type === 'cg' ? (CG_PATHS[item.id] || '') : CG_PATHS.cg_confession_tree),
+      unlocked,
+    };
+  });
   // Hybrid shape: an array of entries that also answers map-style lookups.
   status.unlocked = status.filter((i) => i.unlocked).map((i) => i.id);
   status.locked = status.filter((i) => !i.unlocked).map((i) => i.id);
