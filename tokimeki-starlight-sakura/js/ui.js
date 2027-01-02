@@ -378,11 +378,14 @@ function resolveCgPath(cgKey) {
 function getSpriteUrl(charId, expr = 'normal', outfit = 'school') {
   if (!charId) return '';
   if (charId === 'kenta') return 'assets/characters/kenta_normal.webp';
-  if (expr === 'casual') {
-    return `assets/characters/${charId}_casual.webp`;
-  }
-  if (outfit === 'casual' && (!expr || expr === 'normal')) {
-    return `assets/characters/${charId}_casual.webp`;
+  if (outfit === 'casual' || expr === 'casual') {
+    if (!expr || expr === 'normal' || expr === 'casual') {
+      return `assets/characters/${charId}_casual.webp`;
+    }
+    const safeExpr = VALID_EXPRS.has(expr) ? expr : 'normal';
+    return safeExpr === 'normal'
+      ? `assets/characters/${charId}_casual.webp`
+      : `assets/characters/${charId}_casual_${safeExpr}.webp`;
   }
   const safeExpr = VALID_EXPRS.has(expr) ? expr : 'normal';
   return `assets/characters/${charId}_${safeExpr}.webp`;
@@ -2492,7 +2495,7 @@ function updateStageSprite(charId, expr = 'normal', cgActive = false, outfit = '
 
   const effectiveOutfit = outfit === 'casual' || normalizedExpr === 'casual' ? 'casual' : 'school';
   const nextSrc = `./${getSpriteUrl(charId, normalizedExpr, effectiveOutfit)}`;
-  const fallbackSrc = `./${getSpriteUrl(charId, 'normal', 'school')}`;
+  const fallbackSrc = `./${getSpriteUrl(charId, 'normal', effectiveOutfit)}`;
 
   const isNewChar = uiState.currentCharId !== charId;
   const isNewExpr = uiState.currentExpr !== normalizedExpr || uiState.currentOutfit !== effectiveOutfit;

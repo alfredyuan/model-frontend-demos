@@ -5,35 +5,50 @@
       "happy": "assets/characters/shion_happy.webp",
       "blush": "assets/characters/shion_blush.webp",
       "sad": "assets/characters/shion_sad.webp",
-      "casual": "assets/characters/shion_casual.webp"
+      "casual": "assets/characters/shion_casual.webp",
+      "casual_happy": "assets/characters/shion_casual_happy.webp",
+      "casual_blush": "assets/characters/shion_casual_blush.webp",
+      "casual_sad": "assets/characters/shion_casual_sad.webp"
     },
     "hina": {
       "normal": "assets/characters/hina_normal.webp",
       "happy": "assets/characters/hina_happy.webp",
       "blush": "assets/characters/hina_blush.webp",
       "sad": "assets/characters/hina_sad.webp",
-      "casual": "assets/characters/hina_casual.webp"
+      "casual": "assets/characters/hina_casual.webp",
+      "casual_happy": "assets/characters/hina_casual_happy.webp",
+      "casual_blush": "assets/characters/hina_casual_blush.webp",
+      "casual_sad": "assets/characters/hina_casual_sad.webp"
     },
     "kanade": {
       "normal": "assets/characters/kanade_normal.webp",
       "happy": "assets/characters/kanade_happy.webp",
       "blush": "assets/characters/kanade_blush.webp",
       "sad": "assets/characters/kanade_sad.webp",
-      "casual": "assets/characters/kanade_casual.webp"
+      "casual": "assets/characters/kanade_casual.webp",
+      "casual_happy": "assets/characters/kanade_casual_happy.webp",
+      "casual_blush": "assets/characters/kanade_casual_blush.webp",
+      "casual_sad": "assets/characters/kanade_casual_sad.webp"
     },
     "reina": {
       "normal": "assets/characters/reina_normal.webp",
       "happy": "assets/characters/reina_happy.webp",
       "blush": "assets/characters/reina_blush.webp",
       "sad": "assets/characters/reina_sad.webp",
-      "casual": "assets/characters/reina_casual.webp"
+      "casual": "assets/characters/reina_casual.webp",
+      "casual_happy": "assets/characters/reina_casual_happy.webp",
+      "casual_blush": "assets/characters/reina_casual_blush.webp",
+      "casual_sad": "assets/characters/reina_casual_sad.webp"
     },
     "haruka": {
       "normal": "assets/characters/haruka_normal.webp",
       "happy": "assets/characters/haruka_happy.webp",
       "blush": "assets/characters/haruka_blush.webp",
       "sad": "assets/characters/haruka_sad.webp",
-      "casual": "assets/characters/haruka_casual.webp"
+      "casual": "assets/characters/haruka_casual.webp",
+      "casual_happy": "assets/characters/haruka_casual_happy.webp",
+      "casual_blush": "assets/characters/haruka_casual_blush.webp",
+      "casual_sad": "assets/characters/haruka_casual_sad.webp"
     },
     "kenta": {
       "normal": "assets/characters/kenta_normal.webp"
@@ -43,21 +58,30 @@
       "happy": "assets/characters/akira_happy.webp",
       "blush": "assets/characters/akira_blush.webp",
       "sad": "assets/characters/akira_sad.webp",
-      "casual": "assets/characters/akira_casual.webp"
+      "casual": "assets/characters/akira_casual.webp",
+      "casual_happy": "assets/characters/akira_casual_happy.webp",
+      "casual_blush": "assets/characters/akira_casual_blush.webp",
+      "casual_sad": "assets/characters/akira_casual_sad.webp"
     },
     "yukari": {
       "normal": "assets/characters/yukari_normal.webp",
       "happy": "assets/characters/yukari_happy.webp",
       "blush": "assets/characters/yukari_blush.webp",
       "sad": "assets/characters/yukari_sad.webp",
-      "casual": "assets/characters/yukari_casual.webp"
+      "casual": "assets/characters/yukari_casual.webp",
+      "casual_happy": "assets/characters/yukari_casual_happy.webp",
+      "casual_blush": "assets/characters/yukari_casual_blush.webp",
+      "casual_sad": "assets/characters/yukari_casual_sad.webp"
     },
     "natsuki": {
       "normal": "assets/characters/natsuki_normal.webp",
       "happy": "assets/characters/natsuki_happy.webp",
       "blush": "assets/characters/natsuki_blush.webp",
       "sad": "assets/characters/natsuki_sad.webp",
-      "casual": "assets/characters/natsuki_casual.webp"
+      "casual": "assets/characters/natsuki_casual.webp",
+      "casual_happy": "assets/characters/natsuki_casual_happy.webp",
+      "casual_blush": "assets/characters/natsuki_casual_blush.webp",
+      "casual_sad": "assets/characters/natsuki_casual_sad.webp"
     }
   },
   "backgrounds": {
